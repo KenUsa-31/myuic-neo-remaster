@@ -4,6 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useRouter } from 'vue-router';
 import { notify } from 'notiwind';
 import appEvents from '../event';
+import {
+  getGoogleUser,
+  googleSsoRequired,
+  linkGoogleUserToStudent,
+  signOutGoogle
+} from './googleAuth';
 
 const SESSION_NAME = 'session';
 const SESSION_SEP = '||-||';
@@ -44,9 +50,9 @@ export function subscribeAuth() {
   }
 }
 
-export function persistTokens(token: string, refreshToken: string) {
+export async function persistTokens(token: string, refreshToken: string) {
   if (token && refreshToken)
-    Preferences.set({
+    await Preferences.set({
       key: SESSION_NAME,
       value: token + SESSION_SEP + refreshToken
     });
@@ -57,7 +63,13 @@ export function useLoginMutation() {
     ({ id, password }:{ id: string, password: string }) => client.login(id, password),
   {
     onSuccess: async ({ token, refreshToken }, { id, password }) => {
-      persistTokens(token, refreshToken);
+      await persistTokens(token, refreshToken);
+      try {
+        const googleUser = await getGoogleUser();
+        if (googleUser) await linkGoogleUserToStudent(googleUser.id, id);
+      } catch (error) {
+        console.error('Unable to save the local Google to MyUIC account link.', error);
+      }
       await appEvents.onAuthSuccess?.({ id, password });
     }
   });
@@ -79,6 +91,7 @@ export async function retrieveFromStorage() {
 
 export async function retrieve() {
   if (client.isAuthenticated()) return;
+  if (googleSsoRequired && !(await getGoogleUser())) return;
   const { accessToken, refreshToken } = await retrieveFromStorage();
   if (!accessToken || !refreshToken) return;
   client.setAuthCredentials(accessToken, refreshToken);
@@ -90,6 +103,7 @@ export function useLogoutMutation() {
     onSuccess: async () => {
       await appEvents.onAuthDestroy?.();
       await Preferences.remove({ key: SESSION_NAME });
+      await signOutGoogle().catch((error) => console.error('Unable to sign out from Google authentication.', error));
       router.replace({ name: 'login' });
     }
   });

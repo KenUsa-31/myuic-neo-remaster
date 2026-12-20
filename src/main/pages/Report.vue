@@ -35,6 +35,17 @@
         </section>
       </div>
 
+      <div class="grid grid-cols-2 gap-3">
+        <section class="rounded-xl border border-primary-200 bg-white px-4 py-3 shadow-sm dark:border-primary-600 dark:bg-primary-800">
+          <span class="text-sm text-zinc-500 dark:text-primary-200">Courses with grades</span>
+          <p class="mt-1 text-2xl font-semibold">{{ gradedCourseCount }} / {{ courseCount }}</p>
+        </section>
+        <section class="rounded-xl border border-primary-200 bg-white px-4 py-3 shadow-sm dark:border-primary-600 dark:bg-primary-800">
+          <span class="text-sm text-zinc-500 dark:text-primary-200">Awaiting final grades</span>
+          <p class="mt-1 text-2xl font-semibold">{{ incompleteCourseCount }}</p>
+        </section>
+      </div>
+
       <section
         class="bg-white dark:bg-primary-800 border dark:border-primary-600 rounded-xl shadow-md">
         <div class="rounded-b-xl">
@@ -107,7 +118,7 @@ import Button from '../components/ui/Button.vue';
 
 import { generateAcademicRecordsPDF, useAcademicRecordsQuery } from '../stores/academicRecordStore';
 import { catchAndNotifyError } from '../utils';
-import { inject, readonly, ref } from 'vue';
+import { computed, inject, readonly, ref } from 'vue';
 
 import { currentSemesterIdKey, useAdditionalInfoQuery } from '../stores/studentStore';
 import { notify } from 'notiwind';
@@ -125,6 +136,11 @@ const {
   overallUnits,
   isIncomplete
 } = useAcademicRecordsQuery(currentSemesterId!);
+const courseCount = computed(() => reportData.value?.report.courses.length ?? 0);
+const gradedCourseCount = computed(() => reportData.value?.report.courses.filter(course =>
+  typeof course.overallGrade === 'number' && course.overallGrade > 40
+).length ?? 0);
+const incompleteCourseCount = computed(() => courseCount.value - gradedCourseCount.value);
 
 const gradeKeysAndLabels = readonly({
   'prelimGrade': 'Prelim',

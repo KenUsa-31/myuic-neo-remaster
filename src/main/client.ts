@@ -34,7 +34,7 @@ export const client = (() => {
     })();
 
     // TODO: @myuic-api/client : Add event for getting successful login
-    persistTokens(creds.token, creds.refreshToken);
+    await persistTokens(creds.token, creds.refreshToken);
     return creds;
   }
 

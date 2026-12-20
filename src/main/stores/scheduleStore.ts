@@ -140,11 +140,11 @@ export const useSchedulesQuery = (semesterId: Ref<string | number | undefined>, 
     return scheduleList;
   });
 
-  const activateNotifications = () => {
-    if (!scheduleList.value) return;
-    appEvents.onActivateScheduleNotifications?.({
+  const activateNotifications = async () => {
+    if (!scheduleList.value) return false;
+    return await appEvents.onActivateScheduleNotifications?.({
       scheduleList: scheduleList.value
-    });
+    }) ?? false;
   }
 
   const getScheduleByDay = (dayRef: string | Ref<string>) => {

@@ -44,8 +44,11 @@ export async function startApp(initialize: () => Promise<void>, customAppEvents?
     });
 
     await Preferences.configure({ group: APP_PREFIX });
-    await retrieve();
-    await initialize();
+    try {
+      await initialize();
+    } finally {
+      await retrieve();
+    }
   } catch (e) {
     console.error(e);
   } finally {

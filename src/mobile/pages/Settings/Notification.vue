@@ -19,10 +19,20 @@
     <div class="py-4 flex justify-between items-center">
       <div>
         <h2 class="text-xl font-bold">Activate Schedule Notifications</h2>
-        <p class="text-zinc-400 dark:text-primary-200">Activates sending course schedule notifications</p>
+        <p class="text-zinc-400 dark:text-primary-200">Get recurring class reminders on this device, even when offline.</p>
       </div>
 
       <Button @click="activateNotifications" theme="primary" class="px-6">Activate</Button>
+    </div>
+    <div class="py-4 flex justify-between items-center gap-4">
+      <div>
+        <h2 class="text-xl font-bold">Weekly balance reminder</h2>
+        <p class="text-zinc-400 dark:text-primary-200">A local reminder every Monday at 9:00 AM to check your current balance.</p>
+      </div>
+
+      <Button @click="togglePaymentReminder" theme="primary" class="px-6">
+        {{ isPaymentReminderActive ? 'Disable' : 'Enable' }}
+      </Button>
     </div>
     <div class="py-4 flex justify-between items-center">
       <div>
@@ -59,10 +69,10 @@
 
 <script lang="ts" setup>
 import { notify } from 'notiwind';
-import { LocalNotifications } from '@capacitor/local-notifications';
+import { LocalNotifications, Weekday } from '@capacitor/local-notifications';
 import { useSchedulesQuery } from '../../../main/stores/scheduleStore';
 import { currentSemesterIdKey } from '../../../main/stores/studentStore';
-import { inject, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import Button from '../../../main/components/ui/Button.vue';
 import ModalWindow from '../../../main/components/ui/ModalWindow.vue';
 import { useQuery } from '@tanstack/vue-query';
@@ -106,6 +116,50 @@ const testNotify = async () => {
 const { data, refetch } = useQuery(['local_notifications'], () => {
   return LocalNotifications.getPending();
 });
+const paymentReminderId = 890001;
+const isPaymentReminderActive = computed(() =>
+  data.value?.notifications.some(notification => notification.id === paymentReminderId) ?? false
+);
+
+const togglePaymentReminder = async () => {
+  try {
+    if (isPaymentReminderActive.value) {
+      await LocalNotifications.cancel({ notifications: [{ id: paymentReminderId }] });
+      notify({ type: 'success', text: 'Weekly balance reminder disabled.' }, 3000);
+      await refetch();
+      return;
+    }
+
+    let { display } = await LocalNotifications.checkPermissions();
+    if (display !== 'granted') {
+      ({ display } = await LocalNotifications.requestPermissions());
+    }
+    if (display !== 'granted') {
+      notify({ type: 'warning', text: 'Allow notifications in device settings to enable reminders.' }, 4000);
+      return;
+    }
+
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: paymentReminderId,
+        title: 'Check your MyUIC balance',
+        body: 'Open MyUIC Neo to review your current tuition and fee balance.',
+        schedule: {
+          every: 'week',
+          on: { day: Weekday.Monday, hour: 9, minute: 0 },
+          allowWhileIdle: true
+        }
+      }]
+    });
+    notify({ type: 'success', text: 'Weekly balance reminder enabled for Mondays at 9:00 AM.' }, 4000);
+    await refetch();
+  } catch (error) {
+    notify({
+      type: 'error',
+      text: error instanceof Error ? error.message : String(error)
+    }, 5000);
+  }
+};
 
 const resetNotifs = async (...notifications: any[]) => {
   try {
@@ -122,10 +176,21 @@ const resetNotifs = async (...notifications: any[]) => {
   }
 }
 
-const activateNotifications = () => {
-  // TODO: add check if notif is activated.
-  activateScheduleNotifications();
-  notify({ type: 'info', text: 'Schedule notifications have been activated.' }, 3000);
-  refetch();
+const activateNotifications = async () => {
+  try {
+    const activated = await activateScheduleNotifications();
+    notify({
+      type: activated ? 'success' : 'warning',
+      text: activated
+        ? 'Class notifications have been updated.'
+        : 'Allow notifications and make sure a class schedule is available.'
+    }, 4000);
+    await refetch();
+  } catch (error) {
+    notify({
+      type: 'error',
+      text: error instanceof Error ? error.message : String(error)
+    }, 5000);
+  }
 }
 </script>

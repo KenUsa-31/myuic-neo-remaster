@@ -1,5 +1,5 @@
 import { CourseReport } from "@myuic-api/types";
-import { computed, ref, Ref } from "vue";
+import { computed, Ref } from "vue";
 import { useQuery } from "@tanstack/vue-query"
 import { client } from "../client";
 import { useLoadingFactory } from "../utils";
@@ -32,7 +32,9 @@ export const useAcademicRecordsQuery = (semesterId: Ref<string | number | undefi
 
   const { data: reportData } = query;
   const isLoading = useLoadingFactory(query);
-  const isIncomplete = ref(false);
+  const isIncomplete = computed(() => reportData.value?.report.courses.some(course =>
+    typeof course.overallGrade !== 'number' || course.overallGrade <= 40
+  ) ?? false);
 
   const overallAverage = computed(() => {
     if (isLoading.value) return 0;
@@ -42,16 +44,15 @@ export const useAcademicRecordsQuery = (semesterId: Ref<string | number | undefi
     let sumOfAllProduct = 0;
 
     for (const s of reportData.value!.report.courses) {
+      if (typeof s.overallGrade !== 'number' || s.overallGrade <= 40) {
+        continue;
+      }
       const units = (s.units ?? 0);
       totalUnits += units;
-
-      if (!s.overallGrade) {
-        isIncomplete.value = true;
-      }
-
-      sumOfAllProduct += ((s.overallGrade ?? 0) * units);
+      sumOfAllProduct += (s.overallGrade * units);
     }
 
+    if (totalUnits === 0) return '--';
     const avg = sumOfAllProduct / totalUnits;
     return avg > 59 ? Math.round((avg + Number.EPSILON) * 100) / 100 : '--';
   });
@@ -67,7 +68,7 @@ export const useAcademicRecordsQuery = (semesterId: Ref<string | number | undefi
     overallAverage,
     overallUnits,
     reportData,
-    isIncomplete: computed(() => isIncomplete.value)
+    isIncomplete
   }
 }
 

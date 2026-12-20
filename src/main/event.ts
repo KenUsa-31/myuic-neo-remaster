@@ -17,7 +17,7 @@ export type AppEvents = {
   onAuthenticateProfile: (params: { isSave: boolean, id?: string, password?: string }) => Promise<void>;
   onLogEvent: (name: string, params: any) => void;
   onReceiveStudentInfo: (params: { student: Student, additionalInfo: AdditionalInfo }) => void;
-  onActivateScheduleNotifications: (params: { scheduleList: Record<string, NormalizedCourseSchedule[]> }) => void;
+  onActivateScheduleNotifications: (params: { scheduleList: Record<string, NormalizedCourseSchedule[]> }) => void | Promise<boolean>;
   onBeforeRouteChange: (params: { to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext }) => void | false;
   onRouterInit: (params: { router: Router }) => void;
 }

@@ -36,6 +36,14 @@
                 <icon-cash-outline />
                 <span>Finance</span>
               </router-link>
+              <router-link :to="{ name: 'schedule' }" class="quick-link-item">
+                <icon-calendar-outline />
+                <span>Schedule</span>
+              </router-link>
+              <router-link :to="{ name: 'reports' }" class="quick-link-item">
+                <icon-stats-chart-outline />
+                <span>Grades</span>
+              </router-link>
               <router-link :to="{ name: 'clearance' }" class="quick-link-item">
                 <icon-receipt-outline />
                 <span>Clearance</span>
@@ -114,6 +122,27 @@
         </loading-container>
       </div>
 
+      <div class="w-full px-4">
+        <loading-container :is-loading="isAcademicLoading">
+          <router-link
+            :to="{ name: 'reports' }"
+            class="block rounded-lg border border-primary-200 bg-white p-4 shadow-sm transition hover:bg-zinc-50 dark:border-primary-700 dark:bg-primary-800 dark:hover:bg-primary-700">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h2 class="font-bold">Academic progress</h2>
+                <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">
+                  {{ gradedCourseCount }} of {{ totalCourseCount }} courses have final grades · {{ overallUnits }} units
+                </p>
+              </div>
+              <div class="text-right">
+                <span class="block text-sm text-zinc-500 dark:text-primary-200">{{ isIncomplete ? 'Partial GWA' : 'GWA' }}</span>
+                <span class="text-3xl font-bold text-primary-500">{{ overallAverage }}</span>
+              </div>
+            </div>
+          </router-link>
+        </loading-container>
+      </div>
+
       <div class="px-4 flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
         <div class="w-full md:w-1/2 flex flex-col space-y-4">
           <account-balance-widget />
@@ -136,6 +165,8 @@ import IconBookOutline from '~icons/fluent/book-24-regular';
 import IconReceiptOutline from '~icons/ion/receipt-outline';
 import IconCashOutline from '~icons/ion/cash-outline';
 import IconGClassroom from '~icons/custom/google-classroom';
+import IconCalendarOutline from '~icons/ion/calendar-outline';
+import IconStatsChartOutline from '~icons/ion/stats-chart-outline';
 
 import IconSun from '~icons/ion/sunny-outline';
 import IconMoon from '~icons/ion/moon-outline';
@@ -153,12 +184,24 @@ import IconChevronRight from '~icons/ion/chevron-right';
 import ModalWindow from '../components/ui/ModalWindow.vue';
 
 import { useClearanceQuery } from '../stores/clearanceStore';
+import { useAcademicRecordsQuery } from '../stores/academicRecordStore';
 
 const isResourcesModalOpen = ref(false);
 const currentSemesterId = inject(currentSemesterIdKey);
 const { isLoading: isStudentLoading, normalizedFirstName: studentFirstName } = useStudentQuery();
 const { data: resourceLinks, ...rLinksQuery } = useResourceLinkQuery();
 const { isCleared: isClearanceCleared, remainingNotCleared, isLoading: isClearanceLoading } = useClearanceQuery(currentSemesterId!);
+const {
+  isLoading: isAcademicLoading,
+  reportData,
+  overallAverage,
+  overallUnits,
+  isIncomplete
+} = useAcademicRecordsQuery(currentSemesterId!);
+const totalCourseCount = computed(() => reportData.value?.report.courses.length ?? 0);
+const gradedCourseCount = computed(() => reportData.value?.report.courses.filter(course =>
+  typeof course.overallGrade === 'number' && course.overallGrade > 40
+).length ?? 0);
 
 const currentPeriod = computed(() => {
   const twelveHr = formatDatetime(now, 'hh:mm aa');

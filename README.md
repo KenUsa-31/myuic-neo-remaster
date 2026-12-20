@@ -59,6 +59,18 @@ npm run dev
 
 This will start the Vite webserver at http://localhost:3000. You may login by typing `123456789012` as the student ID and `myuicneo` as the password.
 
+### Google sign-in
+Google sign-in uses Supabase Auth as an app identity. Each device still needs the student's MyUIC ID and password once to establish the portal session; the password is not saved by the Google link. The existing MyUIC session tokens continue to be stored with Capacitor Preferences.
+
+To enable the Google button locally:
+
+1. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. Create a Web OAuth client in Google Cloud. Add `http://localhost:3000` and `https://myuic-neo.vercel.app` as authorized JavaScript origins, and add the Supabase callback URL shown in the Google provider settings as an authorized redirect URI.
+3. In Supabase, enable Google under Authentication → Providers and enter the Google client ID and secret. Add `http://localhost:3000`, `https://myuic-neo.vercel.app`, and `xyz.nedpals.myuic://auth/callback` to Supabase's allowed redirect URLs.
+4. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Production and Preview. Set `VITE_REQUIRE_GOOGLE_SSO=true` only after Google sign-in works. Leave it `false` to keep the current MyUIC-only login available.
+
+The browser app only uses the Supabase publishable key. Never put `SUPABASE_SECRET_KEY` in a `VITE_` variable or browser code.
+
 #### Run as Android App
 > See the [Android](#android) prequisites for requirements on how to build the Android app.
 

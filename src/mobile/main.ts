@@ -17,6 +17,8 @@ import { backendHost } from '../main/client';
 import IconSettings from '~icons/ion/settings';
 import IconSettingsOutline from '~icons/ion/settings-outline';
 import { FirebaseAnalytics } from '@capacitor-firebase/analytics';
+import { Browser } from '@capacitor/browser';
+import { nativeGoogleRedirectTo, supabase } from '../main/composables/googleAuth';
 
 const textDec = new TextDecoder('utf8');
 
@@ -59,6 +61,25 @@ startApp(async () => {
 
   await setDeviceSafeAreas();
   await setupStatusBar();
+  if (supabase) {
+    const completeGoogleRedirect = async (url?: string) => {
+      if (!url?.startsWith(nativeGoogleRedirectTo)) return;
+      const code = new URL(url).searchParams.get('code');
+      if (!code) return;
+      try {
+        await supabase.auth.exchangeCodeForSession(code);
+        await Browser.close();
+      } catch (error) {
+        console.error('Unable to finish Google sign-in on this device.', error);
+      }
+    };
+
+    await App.addListener('appUrlOpen', ({ url }) => {
+      void completeGoogleRedirect(url);
+    });
+    const launchUrl = await App.getLaunchUrl();
+    await completeGoogleRedirect(launchUrl?.url);
+  }
 }, {
   onAuthSuccess: async ({ id, password }) => {
     // NOTE: let onAuthenticateProfile do its job
@@ -200,23 +221,39 @@ startApp(async () => {
       })
       .then(() => {});
   },
-  onActivateScheduleNotifications({ scheduleList }) {
-    Promise.all(Object.values(scheduleList).map((s, i) =>
-      LocalNotifications.schedule({
-        notifications: s.map<LocalNotificationSchema>(c => ({
-          id: new Date().getTime(),
-          title: `Incoming: ${c.name}`,
-          body: `${c.fromTime}-${c.toTime}`,
-          schedule: {
-            every: 'week',
-            on: {
-              day: weekday[i],
-            },
-            allowWhileIdle: true,
-          }
-        }))
-      })
-    ));
+  async onActivateScheduleNotifications({ scheduleList }) {
+    let { display } = await LocalNotifications.checkPermissions();
+    if (display !== 'granted') {
+      ({ display } = await LocalNotifications.requestPermissions());
+    }
+    if (display !== 'granted') return false;
+
+    const pending = await LocalNotifications.getPending();
+    const previousScheduleNotifications = pending.notifications.filter(notification =>
+      notification.title?.startsWith('Incoming:')
+    );
+    if (previousScheduleNotifications.length > 0) {
+      await LocalNotifications.cancel({ notifications: previousScheduleNotifications });
+    }
+
+    let nextId = 700000;
+    const notifications = Object.values(scheduleList).flatMap((courses, dayIndex) =>
+      courses.map<LocalNotificationSchema>(course => ({
+        id: nextId++,
+        title: `Incoming: ${course.name}`,
+        body: `${course.code} · ${course.fromTime}-${course.toTime}${course.room ? ` · ${course.room}` : ''}`,
+        schedule: {
+          every: 'week',
+          on: { day: weekday[dayIndex] },
+          allowWhileIdle: true,
+        }
+      }))
+    );
+
+    if (notifications.length > 0) {
+      await LocalNotifications.schedule({ notifications });
+    }
+    return true;
   },
   onRouterInit({ router }) {
     // router.addRoute('dashboard', {

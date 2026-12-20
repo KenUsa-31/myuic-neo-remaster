@@ -18,11 +18,41 @@
       <h1 class="text-3xl md:text-4xl font-bold mb-2">MyUIC <span class="font-medium">Neo</span></h1>
     </div>
     <div class="w-full max-w-lg mx-auto relative flex flex-col">
+      <div v-if="googleSsoConfigured" class="mb-6">
+        <button
+          type="button"
+          :disabled="isGoogleProcessing"
+          @click="signInWithGoogleAccount"
+          class="w-full flex items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-3 font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60 dark:border-primary-700 dark:bg-primary-800 dark:text-white dark:hover:bg-primary-700">
+          <span class="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 text-sm font-bold text-primary-500">G</span>
+          {{ isGoogleProcessing ? 'Connecting to Google…' : googleUser ? 'Continue with Google' : 'Sign in with Google' }}
+        </button>
+        <p v-if="googleUser" class="mt-3 text-center text-sm text-zinc-600 dark:text-primary-200">
+          Signed in as <b>{{ googleUser.email }}</b>.
+          <template v-if="linkedStudentId">Linked to MyUIC ID {{ linkedStudentId }}.</template>
+          <template v-else>Link your MyUIC account below. Your password is not saved.</template>
+        </p>
+        <p v-else-if="googleSsoRequired" class="mt-3 text-center text-sm text-zinc-600 dark:text-primary-200">
+          Sign in with Google to link your MyUIC account on this device.
+        </p>
+        <button
+          v-if="googleUser"
+          type="button"
+          @click="signOutGoogleAccount"
+          class="mx-auto mt-2 block text-sm text-primary-500 hover:underline">
+          Use another Google account
+        </button>
+      </div>
+
+      <div v-if="googleSsoRequired && !googleUser" class="rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-primary-800 dark:text-primary-200">
+        Your MyUIC student ID and password are still needed the first time you link this device.
+      </div>
+
       <h2 class="text-xl md:text-2xl font-bold pb-3 md:pb-6">
         {{ showForm ? 'Login' : 'Login with existing account' }}
       </h2>
 
-      <form v-show="showForm" @submit.prevent="(e) => loginFromForm(e as SubmitEvent)" :ref="el => loginForm = el" class="flex flex-col">
+      <form v-show="showForm && (!googleSsoRequired || googleUser)" @submit.prevent="(e) => loginFromForm(e as SubmitEvent)" :ref="el => loginForm = el" class="flex flex-col">
         <div class="flex flex-col space-y-2 py-2">
           <label for="student_id" class="font-lg">Student ID</label>
           <input
@@ -53,7 +83,7 @@
         </box>
       </form>
 
-      <div v-show="!showForm" class="flex flex-col space-y-4 -mx-2">
+      <div v-show="!showForm && (!googleSsoRequired || googleUser)" class="flex flex-col space-y-4 -mx-2">
         <box v-for="profile in profiles" no-padding :key="'profile_' + profile.id" class="flex">
           <button @click="fillLoginForm(profile.hasBiometrics, profile.id)" class="hover:bg-zinc-100 dark:hover:bg-primary-700 p-3 flex rounded-l-md w-full h-full flex-1">
             <div class="aspect-square w-16">
@@ -96,13 +126,23 @@ import Loader from '../components/ui/Loader.vue';
 import { useLoginMutation, useProfiles, useProfileMutation, removeProfile } from '../composables/auth';
 import DarkModeToggle from '../components/ui/DarkModeToggle.vue';
 import { useRouter } from 'vue-router';
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Avatar from '../components/ui/Avatar.vue';
 import { showDialog } from '../composables/modal';
 import appEvents from '../event';
 import { notify } from 'notiwind';
 import { catchAndNotifyError } from '../utils.js';
 import Box from '../components/ui/Box.vue';
+import {
+  getGoogleUser,
+  getLinkedStudentId,
+  googleSsoConfigured,
+  googleSsoRequired,
+  signInWithGoogle,
+  signOutGoogle,
+  supabase
+} from '../composables/googleAuth';
+import type { User } from '@supabase/supabase-js';
 
 const { data: profiles, isLoading: isProfilesLoading, refetch } = useProfiles();
 const showForm = ref(false);
@@ -110,9 +150,66 @@ const loginButton = ref<InstanceType<typeof Button>>();
 const loginForm = ref();
 const router = useRouter();
 const supportsBiometrics = ref(false);
+const googleUser = ref<User | null>(null);
+const linkedStudentId = ref<string | null>(null);
+const isGoogleProcessing = ref(false);
 
 const { login, isProcessing } = useLoginMutation();
 const { mutateAsync: saveProfile } = useProfileMutation();
+
+const refreshGoogleUser = async () => {
+  try {
+    googleUser.value = await getGoogleUser();
+    linkedStudentId.value = googleUser.value
+      ? await getLinkedStudentId(googleUser.value.id)
+      : null;
+  } catch (error) {
+    console.error('Unable to read Google sign-in state.', error);
+  }
+};
+
+const refreshLinkedStudentId = async (userId: string | null) => {
+  linkedStudentId.value = userId ? await getLinkedStudentId(userId) : null;
+};
+
+const signInWithGoogleAccount = async () => {
+  isGoogleProcessing.value = true;
+  try {
+    await signInWithGoogle();
+  } catch (error) {
+    notify({
+      type: 'error',
+      text: error instanceof Error ? error.message : 'Unable to sign in with Google.'
+    }, 5000);
+  } finally {
+    isGoogleProcessing.value = false;
+  }
+};
+
+const signOutGoogleAccount = async () => {
+  try {
+    await signOutGoogle();
+    googleUser.value = null;
+    linkedStudentId.value = null;
+  } catch (error) {
+    notify({
+      type: 'error',
+      text: error instanceof Error ? error.message : 'Unable to sign out from Google.'
+    }, 5000);
+  }
+};
+
+let unsubscribeGoogleAuth: (() => void) | undefined;
+onMounted(async () => {
+  await refreshGoogleUser();
+  if (supabase) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      googleUser.value = session?.user ?? null;
+      void refreshLinkedStudentId(googleUser.value?.id ?? null);
+    });
+    unsubscribeGoogleAuth = () => subscription.unsubscribe();
+  }
+});
 
 const deleteProfile = async (id: string, hasBiometrics: boolean) => {
   await removeProfile(id);
@@ -157,6 +254,10 @@ const fillLoginForm = async (hasBiometrics: boolean, id: string, password?: stri
 
 const loginFromForm = async (e: SubmitEvent) => {
   if (!e.target || !(e.target instanceof HTMLFormElement)) return;
+  if (googleSsoRequired && !googleUser.value) {
+    notify({ type: 'error', text: 'Sign in with Google before linking your MyUIC account.' }, 4000);
+    return;
+  }
   const fd = new FormData(e.target);
   const id = fd.get('student_id')?.toString()!;
   const password = fd.get('password')?.toString()!;
@@ -261,7 +362,10 @@ const unsubscribe = watch(profiles, (profiles) => {
   }
 });
 
-onBeforeUnmount(unsubscribe)
+onBeforeUnmount(() => {
+  unsubscribe();
+  unsubscribeGoogleAuth?.();
+});
 </script>
 
 <style lang="postcss" scoped>
