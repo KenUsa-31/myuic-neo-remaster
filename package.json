@@ -37,6 +37,7 @@
     "@myuic-api/client": "^1.7.0",
     "@myuic-api/mock": "^1.10.2",
     "@myuic-api/types": "^1.10.2",
+    "@supabase/server": "^1.10.0",
     "@tanstack/query-async-storage-persister": "^4.35.3",
     "@tanstack/query-persist-client-core": "^4.35.3",
     "@tanstack/vue-query": "^4.35.3",
