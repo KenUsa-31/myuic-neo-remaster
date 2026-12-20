@@ -80,7 +80,8 @@
       </div>
     </div>
     <footer class="mt-auto text-center pt-3">
-      <p>Made with ❤️ by <a class="text-primary-400 hover:underline" href="https://twitter.com/npned">Ned Palacios</a></p>
+      <p>Original project by <a class="text-primary-400 hover:underline" href="https://twitter.com/npned">Ned Palacios</a></p>
+      <p>Improved by <a class="text-primary-400 hover:underline" href="https://github.com/KenUsa-31">Ken Usa</a></p>
     </footer>
   </main>
 </template>

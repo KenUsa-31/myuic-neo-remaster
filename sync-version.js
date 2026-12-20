@@ -7,12 +7,21 @@ const stringifyEnv = require('dotenv-stringify');
 
 const package_json = require('./package.json');
 
+function gitValue(command, fallback) {
+    try {
+        return execSync(command, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    } catch {
+        return fallback;
+    }
+}
+
 const info = {
     APP_VERSION_NAME: (() => {
-        const buildCommit = execSync('git rev-parse --short HEAD').toString().trim();
+        const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
+            || gitValue('git rev-parse --short HEAD', 'local');
         return package_json.version + '-' + buildCommit;
     })(),
-    APP_VERSION_CODE: execSync('git rev-list --first-parent --count origin/master').toString().trim(),
+    APP_VERSION_CODE: gitValue('git rev-list --first-parent --count origin/master', '0'),
     APP_BUILD_DATE: (() => {
         const date = new Date();
         return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
@@ -66,8 +75,9 @@ writeFileSync(join(__dirname, envToUse), stringifyEnv(finalEnvEntries), {
     flag: 'w'
 });
 
-// Set app.properties (android)
-writeFileSync(join(__dirname, 'android', 'app', 'app.properties'), `
+// Set app.properties (android), when native sources are present.
+const androidPropertiesPath = join(__dirname, 'android', 'app', 'app.properties');
+if (existsSync(join(__dirname, 'android', 'app'))) writeFileSync(androidPropertiesPath, `
 versionName=${info.APP_VERSION_NAME}
 versionCode=${info.APP_VERSION_CODE}
 `.trim(), {
@@ -75,10 +85,12 @@ versionCode=${info.APP_VERSION_CODE}
     flag: 'w'
 });
 
-// Set Info.plist (iOS)
+// Set Info.plist (iOS), when native sources are present.
 const infoPlistPath = join(__dirname, 'ios', 'App', 'App', 'Info.plist');
-const infoPlist = plist.parse(readFileSync(infoPlistPath, { encoding: 'utf-8' }));
-infoPlist.CFBundleShortVersionString = info.APP_VERSION_NAME;
-infoPlist.CFBundleVersion = info.APP_VERSION_CODE;
+if (existsSync(infoPlistPath)) {
+    const infoPlist = plist.parse(readFileSync(infoPlistPath, { encoding: 'utf-8' }));
+    infoPlist.CFBundleShortVersionString = info.APP_VERSION_NAME;
+    infoPlist.CFBundleVersion = info.APP_VERSION_CODE;
 
-writeFileSync(infoPlistPath, plist.build(infoPlist), { encoding: "utf8", flag: 'w' });
+    writeFileSync(infoPlistPath, plist.build(infoPlist), { encoding: "utf8", flag: 'w' });
+}
