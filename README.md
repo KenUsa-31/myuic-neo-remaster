@@ -2,6 +2,7 @@
   <p><img width="20%" src="./resources/icon-square.jpg" /></p>
   <h1>MyUIC Neo</h1>
   <p>An "unofficial", third-party student portal website for UICians.</p>
+  <p>Original project by <a href="https://github.com/nedpals">Ned Palacios</a>. Remastered by <a href="https://github.com/KenUsa-31">Ken Usa</a>.</p>
   <p><img src="https://pbs.twimg.com/media/FO8ZdXvUYAEpgGu?format=jpg&name=large" /></p>
 
 [Demo](https://myuic.nedpals.xyz) |
@@ -112,5 +113,6 @@ Wanna contribute? Here are the following resources you can use when working on t
 
 ## Contributors
 - [Ned Palacios](https://github.com/nedpals) - creator and maintainer
+- [Ken Usa](https://github.com/KenUsa-31) - remaster
 - [Al Gabriel Orig](https://github.com/aaalgieee) - iOS Port
 # myuic-neo-remaster

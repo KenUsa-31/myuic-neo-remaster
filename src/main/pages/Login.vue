@@ -215,7 +215,7 @@
 
       <footer class="mt-6 text-center text-xs text-zinc-500 dark:text-primary-300">
         <p>Original project by <a class="text-primary-500 hover:underline dark:text-primary-200" href="https://twitter.com/npned">Ned Palacios</a></p>
-        <p class="mt-1">Improved by <a class="text-primary-500 hover:underline dark:text-primary-200" href="https://github.com/KenUsa-31">Ken Usa</a></p>
+        <p class="mt-1">Remastered by <a class="text-primary-500 hover:underline dark:text-primary-200" href="https://github.com/KenUsa-31">Ken Usa</a></p>
       </footer>
     </div>
   </main>

@@ -29,7 +29,8 @@
       </dl>
 
       <p class="mt-6 text-xs text-zinc-500 dark:text-primary-300">
-        Copyright &copy; 2022 Ned Palacios and contributors.
+        Original project by Ned Palacios and contributors.<br />
+        Remastered by <a class="font-medium text-primary-600 hover:underline dark:text-primary-200" href="https://github.com/KenUsa-31" target="_blank" rel="noreferrer">Ken Usa</a>.
       </p>
     </div>
   </dashboard-scaffold>
