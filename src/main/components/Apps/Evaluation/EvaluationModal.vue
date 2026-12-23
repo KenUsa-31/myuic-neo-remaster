@@ -12,7 +12,7 @@
           <loader class="h-13 w-13" />
         </div>
 
-        <div class="flex w-full h-full" v-else-if="!isDone">
+        <div class="flex h-full w-full flex-col md:flex-row" v-else-if="!isDone">
           <tab-group vertical manual :selected-index="step" @change="step = $event">
             <tab-list class="steps-nav">
               <Tab as="div">
@@ -31,12 +31,12 @@
                 <button class="tab-section-link" :disabled="categoriesLength + tabOffsetStart + 1 > step">Summary</button>
               </Tab>
             </tab-list>
-            <tab-panels ref="panelRef" class="w-full lg:w-3/4 md:min-h-[60vh] md:max-h-[60vh] pt-3 pb-6 overflow-y-auto">
-              <tab-panel class="px-3 md:px-6">
-                <div class="mb-3 text-center">
-                  <h3 class="text-2xl font-semibold">Reminders</h3>
-                  <p class="text-lg text-zinc-600 dark:text-primary-200">
-                    Please consider the following be considered when evaluating the teacher:
+            <tab-panels ref="panelRef" class="min-w-0 flex-1 overflow-y-auto pb-6 pt-3 md:max-h-[60vh] md:min-h-[60vh]">
+              <tab-panel class="px-3 py-2 md:px-6">
+                <div class="mb-4 text-center">
+                  <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Reminders</h3>
+                  <p class="mt-1 text-sm text-zinc-600 dark:text-primary-200">
+                    Please keep the following in mind when evaluating the teacher:
                   </p>
                 </div>
                 <ol class="list-inside list-decimal space-y-2">
@@ -54,39 +54,39 @@
                 </ol>
               </tab-panel>
 
-              <tab-panel v-if="!isSingle" class="mx-auto px-3 md:px-6 pb-6">
-                <div class="mb-3 text-center">
-                  <h3 class="text-2xl font-semibold">Notice</h3>
+              <tab-panel v-if="!isSingle" class="mx-auto px-3 pb-6 pt-2 md:px-6">
+                <div class="mb-4 text-center">
+                  <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Notice</h3>
+                  <p class="mt-1 text-sm text-zinc-600 dark:text-primary-200">The following courses have been detected by the evaluation utility:</p>
                 </div>
-                <p>The following courses have been detected by the evaluation utility:</p>
-                <div class="flex flex-col space-y-4 py-2">
+                <div class="flex flex-col gap-3 py-2">
                   <box :key="'sub_' + sub.code + '_' + sub.type" v-for="(sub, si) in courses">
-                    <div class="flex flex-row space-x-4 items-center">
-                      <div class="h-13 w-13 flex-shrink-0">
+                    <div class="flex flex-row items-center gap-3">
+                      <div class="h-11 w-11 flex-shrink-0">
                         <div
                           :style="{ backgroundImage: `url(${sub.instructorImageUrl})` }"
-                          class="bg-zinc-200 dark:bg-uic-500 rounded-full h-full w-full bg-cover bg-center"></div>
+                          class="h-full w-full rounded-full bg-zinc-200 bg-cover bg-center dark:bg-primary-700"></div>
                       </div>
-                      <div>
-                        <h3 class="text-xl font-semibold">{{ sub.name }}</h3>
-                        <p>{{ sub.instructor }} • {{ sub.type }}{{ si == 0 || shouldEvaluateAll ? ' • SELECTED' : '' }} </p>
+                      <div class="min-w-0">
+                        <h3 class="font-semibold text-zinc-900 dark:text-white">{{ sub.name }}</h3>
+                        <p class="text-sm text-zinc-500 dark:text-primary-200">{{ sub.instructor }} · {{ sub.type }}{{ si == 0 || shouldEvaluateAll ? ' · Selected' : '' }}</p>
                       </div>
                     </div>
                   </box>
                 </div>
-                <div class="form-group">
-                  <div class="form-control is-horizontal w-full">
+                <div class="px-3 pb-2 pt-3 md:px-6">
+                  <label for="should_evaluate_all" class="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-4 py-3 text-sm font-medium text-zinc-700 transition-colors hover:border-primary-300 dark:border-primary-700 dark:bg-primary-850/50 dark:text-primary-100">
                     <input type="checkbox" id="should_evaluate_all" v-model="shouldEvaluateAll">
-                    <label for="should_evaluate_all">Evaluate all of the courses aforementioned at once.</label>
-                  </div>
+                    <span>Evaluate all of the courses aforementioned at once.</span>
+                  </label>
                 </div>
               </tab-panel>
 
               <tab-panel :key="cat.title" v-for="(cat, i) in data!.categories" class="flex flex-col divide divide-y">
-                <div class="flex flex-col">
-                  <div class="mb-3 text-center px-3 md:px-6">
-                    <h3 class="text-2xl font-semibold">{{ cat.title }}</h3>
-                    <p class="text-lg text-zinc-600 dark:text-primary-200">{{ cat.description }}</p>
+                <div class="flex flex-col pt-2">
+                  <div class="mb-4 px-3 text-center md:px-6">
+                    <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ cat.title }}</h3>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-primary-200">{{ cat.description }}</p>
                   </div>
                   <div
                     class="border-t flex"
@@ -101,16 +101,14 @@
                     <div class="flex flex-col flex-1 p-4">
                       <p class="pb-3">{{ q }}</p>
 
-                      <div
-                        :disabled="qi != 0 && !isQuestionAnswered(i, qi - 1)"
-                        class="disabled:opacity-40 w-full flex md:space-x-2 space-y-2 sm:space-y-0 flex-wrap sm:flex-nowrap">
+                      <div class="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
                         <Button
                           v-for="(rLabel, r) in ratings"
                           @click="setRatingAnswers(getQIndex(i, qi), r)"
                           :key="'r_' + r"
                           :disabled="qi != 0 && !isQuestionAnswered(i, qi - 1)"
                           :theme="isQuestionEqualsTo(i, qi, r) ? 'primary' : 'light'"
-                          class="w-full md:flex-1">
+                          class="w-full">
                           {{ rLabel }}
                         </Button>
                       </div>
@@ -119,33 +117,34 @@
                 </div>
               </tab-panel>
 
-              <tab-panel class="flex flex-col divide divide-y px-3 md:px-6">
+              <tab-panel class="flex flex-col px-3 pt-2 md:px-6">
                 <div class="flex flex-col">
                   <div class="mb-3 text-center">
-                    <h3 class="text-2xl font-semibold">Comments</h3>
+                    <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Comments</h3>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-primary-200">Share your feedback about the instructor and course.</p>
                   </div>
 
                   <form @submit.prevent="">
-                    <div class="form-group">
+                    <div class="grid gap-4">
                       <div class="form-control w-full" :key="'comment_' + ci" v-for="(cq, ci) in commentQuestions">
-                        <label for="address">{{ cq }}</label>
-                        <textarea class="h-24" v-model="comments[ci]" required />
+                        <label :for="'comment_' + ci">{{ cq }}</label>
+                        <textarea :id="'comment_' + ci" class="h-24" v-model="comments[ci]" required />
                       </div>
                     </div>
                   </form>
                 </div>
               </tab-panel>
 
-              <tab-panel class="flex flex-col">
+              <tab-panel class="flex flex-col pt-2">
                 <div class="flex flex-col">
-                  <div class="mb-4 text-center px-3 md:px-6">
-                    <h3 class="text-2xl font-semibold">Summary</h3>
-                    <p class="text-lg text-zinc-600 dark:text-primary-200">Review first your inputs before submitting.</p>
+                  <div class="mb-4 px-3 text-center md:px-6">
+                    <h3 class="text-xl font-bold text-zinc-900 dark:text-white">Summary</h3>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-primary-200">Review your answers before submitting.</p>
                   </div>
 
                   <section :key="cat.title" v-for="(cat, i) in data!.categories" class="border-t py-3 px-3 md:px-6">
                     <h3 class="font-semibold mb-2">{{ cat.title }}</h3>
-                    <div class="flex flex-col space-y-4">
+                    <div class="flex flex-col gap-3">
                       <div
                         :key="'summary_q_' + i + '_' + qi" v-for="(q, qi) in cat.questions"
                         class="flex justify-between">
@@ -167,16 +166,18 @@
           </tab-group>
         </div>
 
-        <div class="flex flex-col items-center justify-center w-full h-full py-16" v-else>
-          <icon-done class="w-36 h-36 text-zinc-400 mb-4" />
-          <h2 class="text-3xl font-semibold">Your evaluation is done!</h2>
-          <p class="text-xl text-zinc-500">Please wait for the evaluation utility to close.</p>
+        <div class="flex h-full w-full flex-col items-center justify-center px-4 py-12 text-center" v-else>
+          <div class="flex h-16 w-16 items-center justify-center rounded-full bg-success-50 dark:bg-success-900">
+            <icon-done class="h-9 w-9 text-success-500 dark:text-success-200" />
+          </div>
+          <h2 class="mt-3 text-xl font-bold text-zinc-900 dark:text-white">Your evaluation is done!</h2>
+          <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Please wait for the evaluation utility to close.</p>
         </div>
       </loading-container>
 
     <template #footer>
-      <div v-if="shouldShowButtons" class="flex justify-end space-x-2">
-        <Button v-if="step > 0" @click="step--" theme="light">Previous</button>
+      <div v-if="shouldShowButtons" class="flex justify-end gap-2">
+        <Button v-if="step > 0" @click="step--" theme="light">Previous</Button>
         <Button v-if="step <= categoriesLength + tabOffsetStart" @click="step++" :disabled="!shouldProceed(step)" theme="primary" class="px-6 py-2">Next</Button>
         <Button v-else @click="submitEvaluation" theme="primary" class="px-6 py-2">Submit</Button>
       </div>
@@ -414,18 +415,18 @@ onBeforeUnmount(() => {
 
 <style lang="postcss" scoped>
 .steps-nav {
-  @apply w-1/4 flex-col border-r dark:border-primary-600 hidden md:flex;
+  @apply flex w-full flex-shrink-0 flex-row overflow-x-auto border-b dark:border-primary-600 md:w-1/4 md:flex-col md:overflow-visible md:border-b-0 md:border-r;
 }
 
 .steps-nav > div {
-  @apply w-full;
+  @apply flex-shrink-0 md:w-full;
 }
 
 .tab-section-link {
-  @apply w-full px-6 py-4 font-semibold text-left disabled:cursor-default disabled:text-zinc-300 dark:disabled:text-white dark:disabled:text-opacity-50 enabled:hover:bg-zinc-100;
+  @apply h-full w-full whitespace-nowrap px-4 py-3 text-left text-sm font-semibold disabled:cursor-default disabled:text-zinc-300 enabled:hover:bg-zinc-100 dark:disabled:text-white dark:disabled:text-opacity-50 dark:enabled:hover:bg-primary-700 md:px-6 md:py-4 md:text-base;
 }
 
 .tab-section-link.is-selected, .steps-nav > div[aria-selected="true"] > .tab-section-link {
-  @apply text-primary-500 dark:text-primary-100 bg-gradient-to-r from-transparent to-primary-100 dark:to-primary-600;
+  @apply bg-primary-50 font-semibold text-primary-700 dark:bg-primary-700 dark:text-white;
 }
 </style>

@@ -1,10 +1,10 @@
 <template>
   <skeleton
-      :custom-class="(attrs.class ? attrs.class.toString() : '') + ' rounded-full bg-zinc-200 dark:bg-uic-500'">
+      :custom-class="(attrs.class ? attrs.class.toString() : '') + ' rounded-full bg-zinc-200 dark:bg-primary-700'">
     <img
         @error="loadFallbackImage"
         :class="attrs.class ? attrs.class.toString() : ''"
-        class="user-avatar bg-primary-200 rounded-full object-cover"
+        class="user-avatar rounded-full bg-primary-100 object-cover ring-1 ring-black/5 dark:bg-primary-700 dark:ring-white/10"
         :src="src ? src : fallbackSrc" :alt="alt"/>
   </skeleton>
 </template>

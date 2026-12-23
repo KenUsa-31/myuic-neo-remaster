@@ -1,16 +1,15 @@
 <template>
-  <loading-container :isLoading="isLoading">
-    <box
-      title="Account Balance"
-      title-class="text-white"
-      bg="bg-gradient-to-tr from-primary-500 to-primary-300 dark:from-primary-700 dark:to-primary-500"
-      class="transition-colors text-white">
-      <skeleton custom-class="h-9 w-48 rounded-xl mb-6 bg-white">
-        <h2 class="font-bold text-4xl pb-4">{{ accountBalance }}</h2>
+  <loading-container :is-loading="isLoading">
+    <box title="Account balance">
+      <skeleton custom-class="h-9 w-48 rounded-xl bg-zinc-200">
+        <p class="text-3xl font-bold text-zinc-900 dark:text-white">{{ accountBalance }}</p>
       </skeleton>
+      <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Remaining balance on your monthly dues</p>
 
-      <skeleton custom-class="h-3.5 w-32 bg-primary-100 rounded-lg">
-        <span v-if="!isLoading && lastUpdated" class="text-sm font-semibold text-primary-100">Updated: {{ lastUpdated }}</span>
+      <skeleton custom-class="mt-3 h-3.5 w-32 rounded-lg bg-zinc-200">
+        <p v-if="!isLoading && lastUpdated" class="mt-3 text-xs font-medium text-zinc-500 dark:text-primary-200">
+          Last payment {{ lastUpdated }}
+        </p>
       </skeleton>
     </box>
   </loading-container>

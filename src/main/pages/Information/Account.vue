@@ -1,32 +1,35 @@
 <template>
-  <main>
+  <div>
     <form @submit.prevent="(e) => updatePassword(e as SubmitEvent)">
-      <div>
-        <div class="form-group-info">
-          <h2 class="title">Change Password</h2>
-          <p class="description">Set new password for currently logged in account.</p>
+      <div class="mb-5 flex items-start gap-3">
+        <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-500 dark:bg-primary-850 dark:text-primary-200">
+          <icon-lock aria-hidden="true" class="h-5 w-5" />
+        </span>
+        <div>
+          <h2 class="text-base font-bold tracking-tight text-zinc-900 dark:text-white">Change Password</h2>
+          <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">Set a new password for your currently logged-in MyUIC account.</p>
         </div>
+      </div>
 
-        <div class="form-group">
-          <div class="form-control w-full">
-            <!-- TODO: create password component -->
-            <label for="new_password">New Password</label>
-            <input type="password" name="new_password" id="new_password" required>
-          </div>
-          <div class="form-control w-full">
-            <label for="confirm_new_password">Confirm New Password</label>
-            <input type="password" name="confirm_new_password" id="confirm_new_password" required>
-          </div>
-          <div class="form-control ml-auto">
-            <Button theme="primary" type="submit">Change Password</Button>
-          </div>
+      <div class="grid max-w-xl gap-4">
+        <div class="form-control">
+          <label for="new_password">New Password</label>
+          <input type="password" name="new_password" id="new_password" autocomplete="new-password" required>
+        </div>
+        <div class="form-control">
+          <label for="confirm_new_password">Confirm New Password</label>
+          <input type="password" name="confirm_new_password" id="confirm_new_password" autocomplete="new-password" required>
+        </div>
+        <div class="flex justify-end pt-1">
+          <Button theme="primary" type="submit" text="Change Password" />
         </div>
       </div>
     </form>
-  </main>
+  </div>
 </template>
 
 <script lang="ts" setup>
+import IconLock from '~icons/ion/lock-closed-outline';
 import { useChangePasswordMutation } from '../../stores/studentStore';
 import { useRouter } from 'vue-router';
 import Button from '../../components/ui/Button.vue';

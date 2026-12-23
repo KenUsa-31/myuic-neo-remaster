@@ -1,17 +1,36 @@
 <template>
-  <dashboard-scaffold title="About" container-class="px-4 md:px-5 space-y-4">
-    <div class="max-w-lg w-full mx-auto flex flex-col justify-center text-center items-center py-6">
-      <icon-logo class="text-primary-400 h-36 w-36 mb-4" />
-      <h1 class="text-4xl font-bold mb-2">MyUIC <span class="font-medium">Neo</span></h1>
-      <p class="max-w-sm text-zinc-600 dark:text-primary-200 text-2xl">A new student portal concept for UICians in the
-        21st century.</p>
-
-      <div class="mt-24">
-        <p class="mb-18">Version {{ fullVersion }}</p>
-        <p>Copyright &copy; 2022 by Ned Palacios and its contributors. Licensed under the <a
-            class="text-primary-500 underline" href="https://github.com/nedpals/myuic-neo/blob/master/LICENSE">AGPL3
-            license</a>.</p>
+  <dashboard-scaffold title="About" container-class="page-container pb-28 pt-6 md:pb-10">
+    <div class="mx-auto flex max-w-md flex-col items-center py-4 text-center">
+      <div class="flex h-20 w-20 items-center justify-center rounded-3xl border border-primary-100 bg-primary-50/70 dark:border-primary-700 dark:bg-primary-850">
+        <icon-logo class="h-14 w-14 text-primary-500 dark:text-primary-200" aria-hidden="true" />
       </div>
+      <h2 class="mt-4 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">MyUIC <span class="font-medium text-primary-500 dark:text-primary-200">Neo</span></h2>
+      <p class="mt-2 text-sm text-zinc-600 dark:text-primary-100">
+        A student-made portal concept focused on making UIC student information easier to find and act on.
+      </p>
+
+      <dl class="surface-card mt-8 w-full divide-y divide-zinc-200/80 p-4 text-left text-sm dark:divide-primary-700">
+        <div class="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0">
+          <dt class="text-zinc-500 dark:text-primary-200">Version</dt>
+          <dd class="font-semibold text-zinc-900 dark:text-white">{{ fullVersion }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0">
+          <dt class="text-zinc-500 dark:text-primary-200">License</dt>
+          <dd>
+            <a
+              class="font-semibold text-primary-600 underline-offset-2 hover:underline dark:text-primary-200"
+              href="https://github.com/nedpals/myuic-neo/blob/master/LICENSE"
+              target="_blank"
+              rel="noreferrer">
+              AGPL-3.0
+            </a>
+          </dd>
+        </div>
+      </dl>
+
+      <p class="mt-6 text-xs text-zinc-500 dark:text-primary-300">
+        Copyright &copy; 2022 Ned Palacios and contributors.
+      </p>
     </div>
   </dashboard-scaffold>
 </template>

@@ -1,10 +1,26 @@
 <template>
-  <div class="sticky inset-x-0 top-0 z-1">
-    <div style="padding-top: var(--safe-area-inset-top);" class="bg-white dark:bg-primary-900 px-4 md:px-5" v-if="title ? true : $route.meta.useHeader ?? true">
-      <div class="relative flex-0" :class="[subtitle ? 'py-1 mb-2' : 'py-3 md:py-5']">
-        <div class="absolute right-0 top-4 md:top-5 dashboard-scaffold-actions" :class="{ 'has-more-button': shouldActionsBeDropdown }">
-          <Menu v-if="shouldActionsBeDropdown">
-            <menu-button :as="Button" class="more-button" :icon="IconMore" />
+  <div class="sticky inset-x-0 top-0 z-20">
+    <div
+      v-if="title ? true : $route.meta.useHeader ?? true"
+      style="padding-top: var(--safe-area-inset-top);"
+      class="border-b border-zinc-200/80 bg-white/90 px-4 shadow-sm backdrop-blur-xl dark:border-primary-700 dark:bg-primary-900/90 md:px-6">
+      <div class="flex items-center justify-between gap-3 py-3.5 md:py-4">
+        <div class="min-w-0">
+          <h1
+            :class="[subtitle ? 'text-lg md:text-2xl' : 'text-xl md:text-2xl']"
+            class="truncate font-bold tracking-tight text-zinc-900 dark:text-white">
+            {{ pageTitle ?? 'Unknown page name' }}
+          </h1>
+          <p v-if="subtitle" class="hidden truncate text-sm text-zinc-500 dark:text-primary-200 md:block">{{ subtitle }}</p>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <Menu v-if="overflowActions.length > 0" as="div" class="relative">
+            <menu-button
+              :as="Button"
+              aria-label="More page actions"
+              :icon="IconMore"
+              class="more-button" />
 
             <transition
               enter-active-class="transition duration-100 ease-out"
@@ -12,11 +28,10 @@
               enter-to-class="transform scale-100 opacity-100"
               leave-active-class="transition duration-75 ease-out"
               leave-from-class="transform scale-100 opacity-100"
-              leave-to-class="transform scale-95 opacity-0"
-            >
+              leave-to-class="transform scale-95 opacity-0">
               <menu-items
-                class="dashboard-scaffold-actions-dropdown absolute right-0 z-10 mt-1 min-w-[60vw] md:min-w-[30vw] border dark:border-primary-700 bg-white dark:bg-primary-800 shadow-lg max-h-56 rounded-md py-1 text-base overflow-auto focus:outline-none sm:text-sm">
-                <menu-item v-for="(action, ai) in actionsSlot" :key="`actions_${ai}`" as="template">
+                class="dashboard-scaffold-actions-dropdown absolute right-0 z-20 mt-2 max-h-64 min-w-56 overflow-auto rounded-2xl border border-zinc-200 bg-white py-1.5 text-sm shadow-xl focus:outline-none dark:border-primary-600 dark:bg-primary-800">
+                <menu-item v-for="(action, ai) in overflowActions" :key="`overflow_action_${ai}`" as="template">
                   <component :is="action" />
                 </menu-item>
               </menu-items>
@@ -24,20 +39,15 @@
           </Menu>
 
           <component
-            v-for="(action, ai) in actionsSlot" :key="`actions_${ai}`"
-            :is="action" />
-        </div>
-
-        <div class="flex flex-col text-center md:text-left">
-          <span :class="[subtitle ? 'md:text-lg' : 'text-xl']" class="font-bold">
-            {{ pageTitle ?? 'Unknown page name' }}
-          </span>
-          <span v-if="subtitle" class="text-xs md:text-sm">{{ subtitle }}</span>
+            :is="primaryAction"
+            v-if="primaryAction"
+            class="primary-action" />
         </div>
       </div>
-      <div :class="childMenuClass" class="overflow-x-auto">
-        <ul class="flex space-x-2">
-          <li :key="'child_' + entry.title" v-for="entry in childRouteLinks" class="inline-flex flex-shrink-0">
+
+      <nav v-if="childRouteLinks.length > 0" aria-label="Section navigation" :class="childMenuClass" class="overflow-x-auto pb-3 scrollbar-none">
+        <ul class="flex gap-2">
+          <li v-for="entry in childRouteLinks" :key="'child_' + entry.title" class="inline-flex flex-shrink-0">
             <router-link
               :to="entry.to"
               v-slot="{ isExactActive, href, navigate }"
@@ -45,16 +55,20 @@
               <a
                 :href="href"
                 @click="navigate"
-                style="transition: ease 150ms background-color"
-                class="px-4 py-2 md:py-3 rounded-lg"
-                :class="[isExactActive ?
-                  'bg-primary-200 dark:bg-primary-700 hover:bg-primary-300 dark:hover:!bg-primary-600' :
-                  'bg-primary-50 hover:bg-primary-100 dark:bg-primary-800 dark:hover:bg-primary-700']">
+                :aria-current="isExactActive ? 'page' : undefined"
+                class="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors"
+                :class="[isExactActive
+                  ? 'border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-600 dark:bg-primary-700 dark:text-white'
+                  : 'border-transparent bg-white text-zinc-600 hover:border-zinc-200 hover:bg-white hover:text-zinc-900 dark:bg-primary-800 dark:text-primary-100 dark:hover:border-primary-600 dark:hover:text-white']">
                   {{ entry.title }}
               </a>
             </router-link>
           </li>
         </ul>
+      </nav>
+
+      <div v-if="hasSemesterId" class="pb-3 lg:hidden">
+        <semester-selector compact />
       </div>
     </div>
   </div>
@@ -68,11 +82,12 @@
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
 import IconMore from '~icons/ion/more';
 import Button from './Button.vue';
+import SemesterSelector from './SemesterSelector.vue';
 
 import { useTitle } from '@vueuse/core';
-import { computed, watch, useSlots, onBeforeUnmount } from 'vue';
+import { computed, watch, useSlots, onBeforeUnmount, inject } from 'vue';
 import { useRoute } from 'vue-router';
-import { useAdditionalInfoQuery, useStudentQuery } from '../../stores/studentStore.js';
+import { currentSemesterIdKey, useAdditionalInfoQuery, useStudentQuery } from '../../stores/studentStore.js';
 import { useProfileMutation, useProfiles } from '../../composables/auth.js';
 import appEvents from '../../event';
 import { useNav } from '../../composables/nav';
@@ -96,9 +111,20 @@ const { title, subtitle } = defineProps({
 
 const route = useRoute();
 const slots = useSlots();
-const actionsSlot = slots.actions?.() ?? [];
-const shouldActionsBeDropdown = computed(() => actionsSlot.length > 1);
+const actionsSlot = computed(() => slots.actions?.() ?? []);
+const primaryAction = computed(() => {
+  const actions = actionsSlot.value;
+  if (actions.length === 0) return undefined;
+  return actions.find(action => action.props?.theme === 'primary') ?? actions[0];
+});
+const overflowActions = computed(() => {
+  const actions = actionsSlot.value;
+  if (actions.length <= 1) return [];
+  return actions.filter(action => action !== primaryAction.value);
+});
 const { infoQuery: { data: additionalInfo } } = useAdditionalInfoQuery();
+const injectedSemesterId = inject(currentSemesterIdKey, undefined);
+const { currentSemester, hasSemesterId } = useAdditionalInfoQuery(injectedSemesterId);
 
 const { currentEntry, currentRoute } = useNav();
 const childRouteLinks = computed(() => {
@@ -110,7 +136,7 @@ const pageTitle = computed(() => {
   if (title) return title;
   if (route.matched.length < 3 || !currentRoute.value) return route.meta.pageTitle;
   return currentRoute.value.meta.pageTitle;
-})
+});
 
 const unwatchTitle = watch(() => route.fullPath, () => {
   useTitle(`${pageTitle.value} | MyUIC Neo`);
@@ -146,39 +172,15 @@ const unwatchProfile = watch(student, (student) => {
 onBeforeUnmount(() => {
   unwatchProfile();
   unwatchTitle();
-})
+});
 </script>
 
 <style lang="postcss" scoped>
-.dashboard-scaffold-actions {
-  @apply flex space-x-1;
+.dashboard-scaffold-actions-dropdown :deep(.button) {
+  @apply min-h-0 w-full justify-start rounded-none border-0 bg-transparent px-4 py-2.5 text-left font-medium text-zinc-700 shadow-none hover:bg-zinc-100 dark:text-white dark:hover:bg-primary-700;
 }
 
-.dashboard-scaffold-actions :deep(.button.more-button) {
-  @apply md:hidden;
-}
-
-.dashboard-scaffold-actions-dropdown > :deep(.button) {
-  @apply justify-start w-full shadow-none bg-none border-none hover:bg-zinc-200 dark:hover:!bg-primary-700 dark:!text-white cursor-default !py-2 !pl-3 !pr-9 rounded-none;
-}
-
-.dashboard-scaffold-actions-dropdown > :deep(.button.with-icon) > svg {
-  @apply text-primary-400;
-}
-
-.dashboard-scaffold-actions > :deep(.button.with-icon) span {
-  @apply hidden md:flex dark:text-white;
-}
-
-.dashboard-scaffold-actions > :deep(.button.with-icon) > svg {
-  @apply text-primary-400 hover:text-primary-500;
-}
-
-.dashboard-scaffold-actions > :deep(.button) {
-  @apply shadow-none rounded-lg bg-none border-none hover:bg-zinc-100 dark:hover:!bg-primary-600 dark:text-white p-3 -m-3 dark:hover:bg-opacity-20;
-}
-
-.dashboard-scaffold-actions.has-more-button > :deep(.button:not(.more-button)) {
-  @apply hidden md:flex;
+.dashboard-scaffold-actions-dropdown :deep(.button.with-icon > svg) {
+  @apply text-primary-500 dark:text-primary-200;
 }
 </style>

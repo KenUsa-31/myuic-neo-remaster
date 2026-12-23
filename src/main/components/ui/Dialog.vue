@@ -3,7 +3,7 @@
     <div class="pt-4" v-html="data.content"></div>
 
     <template #footer>
-      <div class="flex justify-end items-center space-x-2">
+      <div class="flex items-center justify-end gap-2">
         <Button 
           :key="'action_' + ai" 
           @click="handleDialogAction(data, action)"

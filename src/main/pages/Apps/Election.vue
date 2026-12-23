@@ -1,57 +1,81 @@
 <template>
-  <dashboard-scaffold>
-    <div>
-      <notification-container type="info" text="For demonstration purposes only." />
-      <section class="bg-gradient-to-b from-primary-300 to-primary-100">
-        <div class="flex">
-          <div class="w-3/4 p-12">
-            <p>Voting starts in</p>
-            <div class="text-7xl font-bold mb-6">
-              00:00:00
-            </div>
-            <button @click="voteModal?.open()" class="button is-primary is-medium">Get started</button>
-            <vote-modal ref="voteModal" />
-          </div>
-          <div class="w-1/4 mt-14">
-            <img :src="electionsSvg" alt="" />
-          </div>
-        </div>
-      </section>
+  <dashboard-scaffold container-class="page-container space-y-4 pb-28 pt-4 md:pb-10">
+    <notification-container type="info" text="For demonstration purposes only." />
 
-      <section class="px-12 pt-8">
-        <h2 class="text-3xl font-semibold">Candidates</h2>
-        <div>
-          <div :key="'candidates_' + position" class="pt-8" v-for="(candidates, position) in candidatesByPosition">
-            <h2 class="text-2xl font-semibold">For {{ position }}</h2>
-            <div class="flex flex-wrap w-full border-t-4 mt-2 pt-2">
-              <div
-                :class="{ '-ml-2': i % 2 == 0, '-mr-2 flex-grow flex-shrink-0': i % 2 != 0 }"
-                class="p-2 w-1/2"
-                :key="'candidate_' + c.id"
-                v-for="(c, i) in candidates">
-                <box class="flex space-x-4" :class="[isLoading ? 'items-center' : 'items-start']">
-                  <div class="h-13 w-13 flex-shrink-0">
-                    <skeleton
-                        custom-class="bg-zinc-200 dark:bg-uic-500 rounded-full h-full w-full">
-                      <img
-                        :src="c.imageUrl"
-                        @error="($event.target as HTMLImageElement).src = '/default_avatar.png'"
-                        class="bg-zinc-200 rounded-full h-full w-full object-center object-cover"
-                        :alt="c.name" />
-                    </skeleton>
-                  </div>
-                  <div>
-                    <p class="font-bold text-lg">{{ nameCase(c.name) }}</p>
-                    <p>{{ c.course }}</p>
-                    <p>{{ c.party }}</p>
-                  </div>
-                </box>
-              </div>
-            </div>
+    <section class="surface-card overflow-hidden">
+      <div class="flex flex-col gap-6 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+        <div class="max-w-md">
+          <p class="text-sm font-medium text-zinc-500 dark:text-primary-200">Voting starts in</p>
+          <p class="mt-1 text-4xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-5xl">
+            00:00:00
+          </p>
+          <p class="mt-2 text-sm text-zinc-600 dark:text-primary-100">
+            Cast your vote for the student council candidates once the timer ends.
+          </p>
+          <Button @click="voteModal?.open()" theme="primary" class="mt-5" text="Get started" />
+        </div>
+        <div class="mx-auto w-36 flex-shrink-0 sm:w-44 md:mr-4">
+          <img :src="electionsSvg" alt="" class="h-auto w-full" />
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="candidates-heading" class="space-y-4">
+      <div>
+        <h2 id="candidates-heading" class="text-lg font-bold text-zinc-900 dark:text-white">Candidates</h2>
+        <p class="text-sm text-zinc-500 dark:text-primary-200">Meet the students running for each position.</p>
+      </div>
+
+      <div v-if="isLoading" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+        <div v-for="i in 6" :key="'candidate_skeleton_' + i" class="surface-card flex items-start gap-3 p-4">
+          <div class="h-12 w-12 flex-shrink-0 animate-pulse rounded-full bg-zinc-200 dark:bg-primary-700"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 w-28 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
+            <div class="h-3.5 w-24 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
+            <div class="h-3.5 w-16 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+
+      <div v-else-if="Object.keys(candidatesByPosition).length === 0" class="surface-card">
+        <empty-state
+          :icon="IconPeople"
+          title="No candidates found"
+          description="Candidate information is not available right now. Please check back later." />
+      </div>
+
+      <template v-else>
+        <div
+          v-for="(candidates, position) in candidatesByPosition"
+          :key="'candidates_' + position"
+          class="space-y-2">
+          <h3 class="text-base font-semibold text-zinc-900 dark:text-white">For {{ position }}</h3>
+          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <article
+              v-for="c in candidates"
+              :key="'candidate_' + c.id"
+              class="surface-card flex items-start gap-3 p-4">
+              <div class="h-12 w-12 flex-shrink-0">
+                <skeleton custom-class="h-full w-full rounded-full bg-zinc-200 dark:bg-primary-700">
+                  <img
+                    :src="c.imageUrl"
+                    @error="($event.target as HTMLImageElement).src = '/default_avatar.png'"
+                    class="h-full w-full rounded-full bg-zinc-200 object-cover object-center dark:bg-primary-700"
+                    :alt="`${c.name} profile photo`" />
+                </skeleton>
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-semibold text-zinc-900 dark:text-white">{{ nameCase(c.name) }}</h4>
+                <p class="text-sm text-zinc-600 dark:text-primary-100">{{ c.course }}</p>
+                <p class="text-sm text-zinc-500 dark:text-primary-200">{{ c.party }}</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <vote-modal ref="voteModal" />
   </dashboard-scaffold>
 </template>
 
@@ -61,11 +85,13 @@ import DashboardScaffold from '../../components/ui/DashboardScaffold.vue';
 import { useElectionCandidatesQuery } from '../../stores/electionsStore';
 import { nameCase } from '@foundernest/namecase';
 import NotificationContainer from '../../components/ui/NotificationContainer.vue';
-import { computed, ref } from 'vue';
-import { Candidate } from '@myuic-api/types';
-import Box from '../../components/ui/Box.vue';
+import EmptyState from '../../components/ui/EmptyState.vue';
 import Skeleton from '../../components/ui/Skeleton.vue';
 import VoteModal from '../../components/Apps/Election/VoteModal.vue';
+import Button from '../../components/ui/Button.vue';
+import { ref, computed } from 'vue';
+import { Candidate } from '@myuic-api/types';
+import IconPeople from '~icons/ion/people-outline';
 
 const voteModal = ref<InstanceType<typeof VoteModal> | null>(null);
 const { data, isLoading } = useElectionCandidatesQuery();
@@ -80,7 +106,3 @@ const candidatesByPosition = computed(() => {
   }, {});
 });
 </script>
-
-<style>
-
-</style>

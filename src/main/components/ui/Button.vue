@@ -1,8 +1,11 @@
 <template>
-    <component :is="as" class="button" :class="[`is-${theme}`, size && `is-${size}`, { 'with-icon': icon || withIcon }]">
+    <component
+        :is="as"
+        class="button"
+        :class="[`is-${theme}`, size && `is-${size}`, { 'with-icon': icon || withIcon }]">
         <slot>
             <template v-if="icon">
-                <component :is="icon" />
+                <component :is="icon" aria-hidden="true" />
                 <span v-if="text">{{ text }}</span>
             </template>
             <template v-else>
@@ -42,9 +45,8 @@ defineProps({
 </script>
 
 <style lang="postcss" scoped>
-/* Button */
 .button {
-  @apply px-3 py-2 rounded-lg font-semibold;
+  @apply inline-flex min-h-[2.5rem] select-none items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-150 hover:-translate-y-px active:translate-y-0 active:scale-[0.99];
 }
 
 .button:disabled {
@@ -52,24 +54,34 @@ defineProps({
 }
 
 .button.is-medium {
-  @apply px-8 py-4;
+  @apply px-6 py-3;
 }
 
-.button.is-primary,
-.button.is-light {
-  @apply shadow border;
-}
-
-.button.is-primary,
-.dark .button.dark\:is-primary {
-  @apply bg-gradient-to-tr border-primary-500 hover:border-primary-700 text-white from-primary-500 to-primary-400 hover:from-primary-700 hover:to-primary-700;
+.button.with-icon > :deep(svg) {
+  @apply h-4 w-4 flex-shrink-0;
 }
 
 .button.is-light {
-  @apply bg-gradient-to-t from-zinc-100 to-white hover:from-zinc-200 hover:to-zinc-200 text-zinc-900;
+  @apply border border-zinc-200 bg-white text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 dark:border-primary-600 dark:bg-primary-800 dark:text-primary-50 dark:hover:border-primary-500 dark:hover:bg-primary-700;
 }
 
-.button.with-icon {
-    @apply flex items-center justify-center space-x-2;
+.button.is-primary {
+  @apply border border-primary-500 bg-primary-500 text-white shadow-sm shadow-primary-500/20 hover:border-primary-600 hover:bg-primary-600;
+}
+
+.button.is-danger {
+  @apply border border-danger-500 bg-danger-500 text-white shadow-sm shadow-danger-500/20 hover:border-danger-600 hover:bg-danger-600;
+}
+
+.button.is-warning {
+  @apply border border-warning-200 bg-warning-50 text-warning-700 hover:bg-warning-100 dark:border-warning-700 dark:bg-warning-900 dark:text-warning-100 dark:hover:bg-warning-800;
+}
+
+.button.is-success {
+  @apply border border-success-500 bg-success-500 text-white shadow-sm shadow-success-500/20 hover:border-success-600 hover:bg-success-600;
+}
+
+.button.is-info {
+  @apply border border-info-500 bg-info-500 text-white shadow-sm shadow-info-500/20 hover:border-info-600 hover:bg-info-600;
 }
 </style>

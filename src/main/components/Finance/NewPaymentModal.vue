@@ -1,5 +1,5 @@
 <template>
-  <modal-window :ref="(modalWindow as any)" content-class="max-h-[93vh] overflow-y-auto" title="New Payment">
+  <modal-window :ref="(modalWindow as any)" content-class="max-h-[93vh] space-y-3 overflow-y-auto px-5 pb-4 pt-5" title="New Payment">
     <loading-container :isLoading="formState == 'processing'" v-slot="{ isLoading }">
       <div v-if="isLoading" class="flex justify-center py-8">
         <loader class="h-13 w-13" />
@@ -7,14 +7,14 @@
 
       <template v-else>
         <template v-if="formState == 'success' || formState == 'failed'">
-          <div class="flex flex-col items-center text-center pb-8">
+          <div class="flex flex-col items-center px-2 pb-6 pt-4 text-center">
             <component
               :is="formState == 'success' ? IconCheckmarkCircleOutline : IconCloseCircleOutline"
-              :class="[formState == 'success' ? 'text-success-400' : 'text-danger-400']"
-              class="h-42 w-42 mb-2" />
+              :class="[formState == 'success' ? 'text-success-500' : 'text-danger-500']"
+              class="mb-3 h-16 w-16" />
 
-            <h2 class="font-semibold text-4xl mb-3">{{ formState == 'success' ? 'Success!' : 'Something went wrong.' }}</h2>
-            <p class="text-lg">{{ formState == 'success' ? 'Payment details were submitted. You will be notified shortly.' : 'There was an issue while submitting. Please try again.' }}</p>
+            <h2 class="mb-1 text-2xl font-bold text-zinc-900 dark:text-white">{{ formState == 'success' ? 'Success!' : 'Something went wrong.' }}</h2>
+            <p class="text-sm text-zinc-500 dark:text-primary-200">{{ formState == 'success' ? 'Payment details were submitted. You will be notified shortly.' : 'There was an issue while submitting. Please try again.' }}</p>
           </div>
         </template>
 
@@ -30,7 +30,7 @@
               <li>You certify that your submitted documents online are authentic.</li>
             </ol>
           </notification-container>
-          <form @submit="(e) => submitForm(e as SubmitEvent)" ref="newPaymentForm" class="px-4 py-3">
+          <form @submit="(e) => submitForm(e as SubmitEvent)" ref="newPaymentForm" class="flex flex-col gap-5 py-2">
             <div class="form-control">
               <label for="purpose">Purpose</label>
               <textarea
@@ -49,7 +49,7 @@
                 required />
             </div>
             <radio-group class="form-control" v-model="miscData.paymentMethod">
-              <radio-group-label>Payment Method</radio-group-label>
+              <radio-group-label class="text-sm font-medium text-zinc-700 dark:text-primary-100">Payment Method</radio-group-label>
 
               <div class="flex flex-wrap -mx-1">
                 <radio-group-option
@@ -59,8 +59,10 @@
                   :value="pc"
                   v-slot="{ checked }">
                   <div
-                    :class="[checked ? 'border-primary-400 hover:border-primary-500' : 'hover:border-primary-400']"
-                    class="border-2 rounded-lg px-2 py-3 cursor-pointer flex flex-row md:flex-col items-center justify-center">
+                    :class="[checked
+                      ? 'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-700'
+                      : 'border-zinc-200 hover:border-primary-300 dark:border-primary-600']"
+                    class="flex cursor-pointer flex-row items-center justify-center rounded-xl border px-2 py-3 transition-colors md:flex-col">
                     <component
                       :is="pc.icon"
                       class="text-xl mr-2 md:mr-0 md:text-3xl md:mb-2 md:mt-1"
@@ -96,8 +98,8 @@
             <input type="hidden" name="contact_number" :value="student?.contactNumber" />
             <input type="hidden" name="department" :value="higherEducationDepartmentId" />
             <input type="hidden" name="payment_center" :value="miscData.paymentMethod" />
-            <div class="form-control pt-8">
-              <p class="text-zinc-500 dark:text-primary-200">
+            <div class="pt-2">
+              <p class="text-xs leading-relaxed text-zinc-500 dark:text-primary-200">
                 By clicking "Submit", I acknowledge that I have read, understood, and agreed to the terms and conditions for the processing of my payment.
               </p>
             </div>
@@ -108,9 +110,9 @@
     </loading-container>
 
     <template #footer>
-      <div class="flex">
-        <Button theme="primary" v-if="formState !== 'success'" @click="triggerSubmitForm" class="ml-auto px-6" text="Submit" />
-        <Button theme="primary" v-else @click="modalWindow?.$emit('update:open', false)" class="ml-auto px-6" text="Close" />
+      <div class="flex justify-end">
+        <Button theme="primary" v-if="formState === 'none'" @click="triggerSubmitForm" class="ml-auto px-6" text="Submit" />
+        <Button theme="primary" v-else-if="formState !== 'processing'" @click="modalWindow?.$emit('update:open', false)" class="ml-auto px-6" text="Close" />
       </div>
     </template>
   </modal-window>

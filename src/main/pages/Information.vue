@@ -1,46 +1,64 @@
 <template>
-  <dashboard-scaffold child-menu-class="md:hidden">
+  <dashboard-scaffold child-menu-class="md:hidden" container-class="page-container pb-28 pt-4 md:pb-10">
     <template #actions>
-      <Button v-if="$route.name !== 'account-information'" @click="saveInformation" :icon="IconSave" text="Save" />
+      <Button v-if="$route.name !== 'account-information'" theme="primary" @click="saveInformation" :icon="IconSave" text="Save changes" />
     </template>
 
-    <div class="flex">
-      <div class="hidden md:flex flex-col w-1/4 px-2 py-2 space-y-2">
-        <router-link
-        v-for="r in childRouteLinks"
-          :key="r.name"
-          :to="r"
-          v-slot="{ isExactActive, href, navigate }"
-          custom>
-          <a :href="href"
-            @click="navigate"
-            :class="[isExactActive ?
-              'bg-primary-100 dark:bg-primary-700 hover:bg-primary-200 dark:hover:!bg-primary-600' :
-              'hover:bg-primary-100 dark:hover:bg-primary-700']"
-            class="transition-colors rounded-md px-3 py-4 flex justify-between items-center">
+    <div class="flex flex-col gap-4 md:flex-row md:items-start">
+      <aside class="hidden w-64 flex-shrink-0 md:block">
+        <nav aria-label="Information sections" class="surface-card sticky top-24 flex flex-col gap-1 p-2">
+          <p class="px-3 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-zinc-400 dark:text-primary-300">
+            On this page
+          </p>
+          <router-link
+            v-for="r in childRouteLinks"
+            :key="r.name"
+            :to="r"
+            v-slot="{ isExactActive, href, navigate }"
+            custom>
+            <a
+              :href="href"
+              @click="navigate"
+              :aria-current="isExactActive ? 'page' : undefined"
+              :class="isExactActive
+                ? 'bg-primary-50 text-primary-700 dark:bg-primary-700 dark:text-white'
+                : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-primary-100 dark:hover:bg-primary-700 dark:hover:text-white'"
+              class="flex min-h-[2.75rem] items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors">
+              <span>{{ r.title }}</span>
+              <icon-chevron-right aria-hidden="true" class="h-4 w-4 flex-shrink-0 text-primary-400" />
+            </a>
+          </router-link>
+        </nav>
+      </aside>
 
-            <span>{{ r.title }}</span>
-            <icon-chevron-right class="text-primary-800 dark:text-primary-200" />
-          </a>
-        </router-link>
+      <div class="min-w-0 flex-1">
+        <loading-container :is-loading="isLoading" v-slot="{ isLoading }">
+          <div v-if="!isLoading" class="surface-card p-5 md:p-6">
+            <router-view></router-view>
+          </div>
+          <div v-else class="surface-card space-y-6 p-5 md:p-6" aria-hidden="true">
+            <div class="flex items-center gap-3">
+              <div class="h-10 w-10 animate-pulse rounded-xl bg-zinc-200 dark:bg-primary-700"></div>
+              <div class="space-y-2">
+                <div class="h-4 w-32 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
+                <div class="h-3 w-48 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
+              </div>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div v-for="i in 4" :key="'info_skeleton_' + i" class="space-y-2">
+                <div class="h-3.5 w-20 animate-pulse rounded bg-zinc-200 dark:bg-primary-700"></div>
+                <div class="h-10 w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-primary-850"></div>
+              </div>
+            </div>
+          </div>
+        </loading-container>
       </div>
-
-      <loading-container :is-loading="isLoading" v-slot="{ isLoading }">
-        <div class="w-full md:w-3/4 px-4 md:px-6 pt-6 md:pt-0" v-if="!isLoading">
-          <router-view></router-view>
-        </div>
-        <div class="flex items-center justify-center p-8 mx-auto" v-else>
-          <loader class="w-16 h-16" />
-        </div>
-      </loading-container>
     </div>
-
   </dashboard-scaffold>
 </template>
 
 <script lang="ts" setup>
 import LoadingContainer from '../components/ui/LoadingContainer.vue';
-import Loader from '../components/ui/Loader.vue';
 import IconSave from '~icons/ion/save';
 import DashboardScaffold from '../components/ui/DashboardScaffold.vue';
 import Button from '../components/ui/Button.vue';

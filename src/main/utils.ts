@@ -4,8 +4,6 @@ import { notify } from 'notiwind';
 import { Capacitor } from '@capacitor/core'
 import { FetchStatus, UseQueryReturnType } from '@tanstack/vue-query';
 
-export const feedbackUrl = computed(() => `${import.meta.env.VITE_FEEDBACK_URL ?? ''}`);
-
 export const APP_PREFIX = '__myuic_neo__';
 
 // Regex

@@ -2,25 +2,32 @@
   <teleport to="body">
     <transition name="modal-overlay" @enter="showModal = true">
       <div
+        ref="dialogRoot"
         v-if="open"
-        class="fixed inset-0 bg-white dark:bg-primary-900 bg-opacity-40 z-50 flex items-center justify-center"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="title || 'Dialog'"
+        tabindex="-1"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm focus:outline-none"
         @click.self="partiallyCloseModal">
         <transition name="modal" @after-leave="closeModal">
-          <box v-if="showModal" class="flex flex-col max-h-screen !shadow-lg" :class="modalClass" no-padding>
-            <div class="px-6">
-              <div class="py-4 border-b dark:border-primary-600 relative flex items-center justify-center">
-                <h2 class="text-xl font-bold text-center overflow-ellipsis whitespace-nowrap overflow-hidden">{{ title }}</h2>
+          <box v-if="showModal" class="flex max-h-[calc(100dvh-2rem)] flex-col !shadow-2xl" :class="modalClass" no-padding>
+            <div class="px-5">
+              <div class="relative flex items-center justify-center border-b border-zinc-200/80 py-4 dark:border-primary-700">
+                <h2 class="overflow-hidden text-ellipsis whitespace-nowrap px-10 text-center text-lg font-bold tracking-tight text-zinc-900 dark:text-white">{{ title }}</h2>
                 <button
+                  type="button"
+                  aria-label="Close dialog"
                   @click="partiallyCloseModal"
-                  class="absolute right-0 bg-zinc-200 dark:bg-primary-600 hover:bg-zinc-300 dark:hover:bg-primary-700 rounded-full p-2">
-                  <icon-close />
+                  class="absolute right-0 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200 hover:text-zinc-900 dark:bg-primary-700 dark:text-primary-100 dark:hover:bg-primary-600 dark:hover:text-white">
+                  <icon-close aria-hidden="true" class="h-5 w-5" />
                 </button>
               </div>
             </div>
-            <div class="w-full flex-1" :class="contentClass">
+            <div class="w-full flex-1 overflow-y-auto" :class="contentClass">
               <slot></slot>
             </div>
-            <div class="border-t dark:border-primary-600" :class="footerClass" v-if="isSlotVisible($slots.footer)">
+            <div v-if="isSlotVisible($slots.footer)" class="rounded-b-2xl border-t border-zinc-200/80 bg-zinc-50/70 dark:border-primary-700 dark:bg-primary-850/50" :class="footerClass">
               <slot name="footer"></slot>
             </div>
           </box>
@@ -35,6 +42,7 @@ import Box from './Box.vue';
 import IconClose from '~icons/ion/close';
 import { isSlotVisible } from '../../utils';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useFocusTrap } from '../../composables/focusTrap';
 import { useModal } from '../../composables/modal';
 
 const emit = defineEmits(['update:open']);
@@ -54,7 +62,7 @@ const props = defineProps({
   },
   footerClass: {
     type: String,
-    default: 'px-4 px-6 py-4'
+    default: 'px-5 py-4'
   },
   modalClass: {
     type: String,
@@ -63,6 +71,7 @@ const props = defineProps({
 });
 
 const showModal = ref(false);
+const dialogRoot = ref<HTMLElement | null>(null);
 const partiallyCloseModal = () => { showModal.value = false }
 
 const { closeModal, unsubscribe } = useModal(
@@ -70,6 +79,8 @@ const { closeModal, unsubscribe } = useModal(
   (o) => emit('update:open', o),
   props.mId
 );
+
+useFocusTrap(dialogRoot, () => props.open && showModal.value, partiallyCloseModal);
 
 onMounted(() => {
   showModal.value = props.open;

@@ -3,22 +3,25 @@
       open
       v-if="src != null"
       :key="typeof src === 'string' ? src : 'unknown_src'"
+      title="PDF Preview"
       modal-class="max-w-6xl w-full"
       content-class="relative min-h-[90vh] max-h-[90vh] md:min-h-[80vh] md:max-h-[80vh]"
       @update:open="() => src = null">
     <template #customTitle="{ closeModal }">
       <div class="flex items-center w-full">
         <div class="ml-12 md:ml-0 w-3/4 md:w-full overflow-ellipsis whitespace-nowrap overflow-hidden">
-          <h2 class="text-lg font-bold text-left">PDF Preview</h2>
-          <span class="text-base">{{ isLoading ? 'Loading...' : pdfName }}</span>
+          <h2 class="text-left text-base font-bold text-zinc-900 dark:text-white">PDF Preview</h2>
+          <span class="block truncate text-xs text-zinc-500 dark:text-primary-200">{{ isLoading ? 'Loading…' : pdfName }}</span>
         </div>
 
-        <div class="ml-auto flex items-center space-x-2 mr-4 md:mr-12">
-          <Button theme="light" @click="downloadDocument" class="h-full" v-tooltip="'Download'" :icon="IconDownload" />
-          <Button theme="light" v-if="supportsPrinting" @click="() => printDocument()" :disabled="hasError || isLoading" class="h-full space-x-2 flex items-center" :icon="IconPrint" text="Print" />
+        <div class="ml-auto mr-4 flex items-center gap-2 md:mr-12">
+          <Button theme="light" @click="downloadDocument" class="h-full" v-tooltip="'Download'" :icon="IconDownload" aria-label="Download PDF" />
+          <Button theme="light" v-if="supportsPrinting" @click="() => printDocument()" :disabled="hasError || isLoading" class="flex h-full items-center gap-2" :icon="IconPrint" text="Print" />
         </div>
 
         <button
+            type="button"
+            aria-label="Close PDF preview"
             @click="closeModal"
             class="absolute left-2 md:left-[unset] md:right-0 md:bg-zinc-200 md:dark:bg-primary-600 hover:bg-zinc-200 md:hover:bg-zinc-300 dark:hover:bg-primary-600 md:dark:hover:bg-primary-700 rounded-full p-2">
           <icon-back class="block md:hidden text-primary-600 dark:text-white text-lg" />
@@ -29,19 +32,19 @@
 
     <template #default>
       <div ref="pdfViewerContainer" style="min-height: inherit; max-height: inherit;" class="max-w-6xl h-full">
-        <div v-if="isLoading" class="absolute top-0 inset-x-0 h-full w-full flex justify-center items-center bg-white bg-opacity-40">
-          <loader class="h-13 w-13" />
+        <div v-if="isLoading" class="absolute inset-x-0 top-0 flex h-full w-full items-center justify-center bg-white/70 backdrop-blur-sm dark:bg-primary-900/70">
+          <loader class="h-12 w-12" />
         </div>
 
         <div
             v-if="hasError"
             style="min-height: inherit; max-height: inherit;"
-            class="flex flex-col w-full h-full items-center justify-center text-zinc-500">
-          <icon-failed class="w-32 h-32" />
-          <h2 class="text-3xl font-bold mb-2">Failed to load document</h2>
-          <p class="text-xl mb-6">Something went wrong </p>
-          <div class="flex space-x-2">
-            <Button theme="light" size="medium" @click="downloadDocument" class="space-x-2 flex items-center" :icon="IconDownload" text="Download" />
+            class="flex h-full w-full flex-col items-center justify-center px-4 text-center text-zinc-500 dark:text-primary-200">
+          <icon-failed class="h-14 w-14 text-zinc-300 dark:text-primary-700" aria-hidden="true" />
+          <h2 class="mb-1 mt-3 text-lg font-bold text-zinc-900 dark:text-white">Failed to load document</h2>
+          <p class="mb-5 text-sm">Something went wrong while rendering this file.</p>
+          <div class="flex flex-wrap justify-center gap-2">
+            <Button theme="light" size="medium" @click="downloadDocument" class="flex items-center gap-2" :icon="IconDownload" text="Download" />
             <Button as="a" v-if="typeof src == 'string'" :href="src" target="_blank" theme="primary" size="medium" text="Open in New Tab" />
           </div>
         </div>
@@ -49,8 +52,8 @@
         <div
             v-show="!hasError"
             style="min-height: inherit; max-height: inherit"
-            class="flex flex-col items-center h-full w-full overflow-y-scroll py-4 space-y-4 bg-zinc-100">
-          <canvas v-for="_ in totalPage" ref="pdfViewers" class="shadow-lg pdf-viewer" />
+            class="flex h-full w-full flex-col items-center gap-4 overflow-y-auto bg-zinc-100 px-2 py-4 dark:bg-primary-900/60 sm:px-4">
+          <canvas v-for="_ in totalPage" ref="pdfViewers" class="pdf-viewer max-w-full rounded-sm bg-white shadow-xl" />
         </div>
       </div>
     </template>

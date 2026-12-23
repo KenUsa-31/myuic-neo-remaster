@@ -1,118 +1,223 @@
 <template>
-  <main style="padding-top: calc(var(--safe-area-inset-top) + 3rem)" class="relative flex flex-col h-screen max-w-7xl px-8 pb-8 mx-auto md:border-x border-zinc-300 dark:border-primary-700">
+  <main class="relative flex min-h-screen flex-col overflow-hidden px-4 pb-6 sm:px-8" style="padding-top: var(--safe-area-inset-top);">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-gradient-to-b from-primary-100/80 via-primary-50 to-zinc-50 dark:from-primary-800 dark:via-primary-900 dark:to-primary-900"></div>
+    <div class="pointer-events-none absolute -left-28 top-24 -z-10 h-72 w-72 rounded-full bg-primary-200/40 blur-3xl dark:bg-primary-700/30"></div>
+    <div class="pointer-events-none absolute -right-24 top-48 -z-10 h-80 w-80 rounded-full bg-info-100/40 blur-3xl dark:bg-primary-600/20"></div>
+
     <div
-      v-if="isProcessing || isProfilesLoading"
-      class="z-10 bg-white dark:bg-primary-900 bg-opacity-50 dark:bg-opacity-50 h-full max-w-7xl mx-auto absolute inset-0 rounded-lg flex items-center justify-center">
-      <loader class="h-16 w-16" />
-    </div>
-    <div
-      class="z-[-1] bg-gradient-to-b from-primary-50 dark:from-primary-800 h-64 absolute inset-0">
-    </div>
-    <div style="top: var(--safe-area-inset-top)" class="pt-6 pr-6 md:pr-8 absolute left-0 flex justify-end mb-8 w-full">
-      <dark-mode-toggle class="self-start" />
-    </div>
-    <div class="md:mt-8 flex flex-col items-center text-center mb-12">
-      <div class="w-24 md:w-48 mb-3 md:mb-8">
-        <icon-logo class="w-full h-full text-primary-400" />
+      v-if="isProcessing || isProfilesLoading || showLoginSuccess"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-white/75 px-5 backdrop-blur-sm dark:bg-primary-900/75"
+      role="status"
+      aria-live="polite">
+      <div class="surface-card flex w-full max-w-xs flex-col items-center rounded-2xl px-6 py-7 text-center shadow-xl">
+        <template v-if="showLoginSuccess">
+          <span class="success-check flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/20">
+            <icon-success aria-hidden="true" class="h-7 w-7" />
+          </span>
+          <p class="mt-4 text-lg font-bold text-zinc-900 dark:text-white">Login successful</p>
+          <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Welcome back. Your dashboard is opening.</p>
+        </template>
+        <template v-else>
+          <loader class="h-12 w-12" />
+          <p class="mt-4 font-semibold text-zinc-900 dark:text-white">
+            {{ isProfilesLoading && !isProcessing ? 'Getting your saved profiles ready' : 'Signing you in' }}
+          </p>
+          <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">
+            {{ isProfilesLoading && !isProcessing ? 'This will only take a moment.' : 'Please wait while we load your student portal.' }}
+          </p>
+        </template>
       </div>
-      <h1 class="text-3xl md:text-4xl font-bold mb-2">MyUIC <span class="font-medium">Neo</span></h1>
     </div>
-    <div class="w-full max-w-lg mx-auto relative flex flex-col">
-      <div v-if="googleSsoConfigured" class="mb-6">
-        <button
-          type="button"
-          :disabled="isGoogleProcessing"
-          @click="signInWithGoogleAccount"
-          class="w-full flex items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-3 font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60 dark:border-primary-700 dark:bg-primary-800 dark:text-white dark:hover:bg-primary-700">
-          <span class="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 text-sm font-bold text-primary-500">G</span>
-          {{ isGoogleProcessing ? 'Connecting to Google…' : googleUser ? 'Continue with Google' : 'Sign in with Google' }}
-        </button>
-        <p v-if="googleUser" class="mt-3 text-center text-sm text-zinc-600 dark:text-primary-200">
-          Signed in as <b>{{ googleUser.email }}</b>.
-          <template v-if="linkedStudentId">Linked to MyUIC ID {{ linkedStudentId }}.</template>
-          <template v-else>Link your MyUIC account below. Your password is not saved.</template>
-        </p>
-        <p v-else-if="googleSsoRequired" class="mt-3 text-center text-sm text-zinc-600 dark:text-primary-200">
-          Sign in with Google to link your MyUIC account on this device.
-        </p>
-        <button
-          v-if="googleUser"
-          type="button"
-          @click="signOutGoogleAccount"
-          class="mx-auto mt-2 block text-sm text-primary-500 hover:underline">
-          Use another Google account
-        </button>
-      </div>
 
-      <div v-if="googleSsoRequired && !googleUser" class="rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-primary-800 dark:text-primary-200">
-        Your MyUIC student ID and password are still needed the first time you link this device.
-      </div>
+    <div class="mx-auto flex w-full max-w-7xl justify-end pt-2">
+      <dark-mode-toggle />
+    </div>
 
-      <h2 class="text-xl md:text-2xl font-bold pb-3 md:pb-6">
-        {{ showForm ? 'Login' : 'Login with existing account' }}
-      </h2>
-
-      <form v-show="showForm && (!googleSsoRequired || googleUser)" @submit.prevent="(e) => loginFromForm(e as SubmitEvent)" :ref="el => loginForm = el" class="flex flex-col">
-        <div class="flex flex-col space-y-2 py-2">
-          <label for="student_id" class="font-lg">Student ID</label>
-          <input
-            type="text"
-            name="student_id"
-            id="student_id"
-            placeholder="e.g. 20000000xxx"
-            pattern="[0-9]{6,13}" required />
+    <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
+      <div class="mb-6 flex flex-col items-center text-center">
+        <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary-100 bg-white shadow-sm dark:border-primary-700 dark:bg-primary-800">
+          <icon-logo class="h-11 w-11 text-primary-500 dark:text-primary-200" aria-hidden="true" />
         </div>
-        <div class="flex flex-col space-y-2 py-2">
-          <label for="password" class="font-lg">Password</label>
-          <input type="password" name="password" id="password" placeholder="Enter your password" required />
-        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">MyUIC <span class="font-medium text-primary-500 dark:text-primary-200">Neo</span></h1>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Your student portal, made simpler.</p>
+      </div>
 
-        <Button type="submit" theme="primary" size="medium" :ref="el => loginButton = el as any" class="w-full mt-12" text="Login" />
-        <Button type="button" theme="light" size="medium" v-if="supportsBiometrics" @click="loginFromBiometrics" class="mt-2" with-icon>
-          <icon-biometrics class="text-primary-500" />
-          <span>Login with biometrics</span>
-        </Button>
+      <section class="surface-card !rounded-3xl p-5 !shadow-xl !shadow-primary-900/5 dark:!shadow-none sm:p-6">
+        <template v-if="isGoogleGate">
+          <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Continue with Google</h2>
+          <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">
+            Sign in with Google to link your MyUIC account on this device.
+          </p>
 
-        <box
-          as="button"
-          no-padding
-          v-if="profiles && profiles.length !== 0" type="button"
-          @click="fillLoginForm(false, ''); showForm = false"
-          class="self-start mt-4 w-full text-center py-3 hover:bg-zinc-100 dark:hover:bg-primary-700">
-          Login with existing account
-        </box>
-      </form>
-
-      <div v-show="!showForm && (!googleSsoRequired || googleUser)" class="flex flex-col space-y-4 -mx-2">
-        <box v-for="profile in profiles" no-padding :key="'profile_' + profile.id" class="flex">
-          <button @click="fillLoginForm(profile.hasBiometrics, profile.id)" class="hover:bg-zinc-100 dark:hover:bg-primary-700 p-3 flex rounded-l-md w-full h-full flex-1">
-            <div class="aspect-square w-16">
-              <avatar :src="profile.avatarUrl" />
-            </div>
-            <div class="flex-1 pl-3 flex flex-col h-full justify-center items-start">
-              <span class="block text-xl font-bold">{{ profile.id }}</span>
-              <span class="block text-zinc-500 dark:text-primary-300">{{ profile.name }}</span>
-              <span v-if="profile.hasBiometrics" class="block text-sm text-zinc-400 dark:text-primary-400 italic">Supports biometrics</span>
-            </div>
+          <button
+            type="button"
+            :disabled="isGoogleProcessing"
+            @click="signInWithGoogleAccount"
+            class="mt-5 flex min-h-[3rem] w-full items-center justify-center gap-3 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-60 dark:border-primary-600 dark:bg-primary-800 dark:text-white dark:hover:bg-primary-700">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 text-sm font-bold text-primary-500 dark:border-primary-600">G</span>
+            {{ isGoogleProcessing ? 'Connecting to Google…' : 'Sign in with Google' }}
           </button>
 
-          <button v-tooltip="'Delete profile'" class="text-danger-500 px-3 hover:bg-zinc-100 dark:hover:bg-primary-700 rounded-r-md" @click="deleteProfile(profile.id, profile.hasBiometrics)">
-            <icon-trash />
-          </button>
-        </box>
+          <p class="mt-4 rounded-xl bg-zinc-50 p-3 text-xs text-zinc-500 dark:bg-primary-900 dark:text-primary-200">
+            Your MyUIC student ID and password are still needed once to link this device. Your password is not saved by Google linking.
+          </p>
+        </template>
 
-        <div class="pt-8">
-          <box as="button" no-padding @click="fillLoginForm(false, '')" class="hover:bg-zinc-100 dark:hover:bg-primary-700 px-3 py-3 flex items-center justify-between rounded-md w-full h-full">
-            <span>Login with another account</span>
-            <icon-right class="text-primary-400" />
-          </box>
-        </div>
-      </div>
+        <template v-else>
+          <div v-if="googleUser" class="mb-5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-primary-600 dark:bg-primary-900">
+            <p class="text-sm text-zinc-600 dark:text-primary-100">
+              Signed in as <b class="break-all">{{ googleUser.email }}</b>
+            </p>
+            <p class="mt-1 text-xs text-zinc-500 dark:text-primary-200">
+              <template v-if="linkedStudentId">Linked to MyUIC ID {{ linkedStudentId }}.</template>
+              <template v-else>Link your MyUIC account below. Your password is not saved.</template>
+            </p>
+            <button
+              type="button"
+              @click="signOutGoogleAccount"
+              class="mt-2 rounded text-xs font-semibold text-primary-600 hover:underline dark:text-primary-200">
+              Use another Google account
+            </button>
+          </div>
+
+          <template v-if="!showForm && profiles && profiles.length !== 0">
+            <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Welcome back</h2>
+            <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Choose a saved account to sign in faster.</p>
+
+            <div class="mt-4 flex flex-col gap-2">
+              <div
+                v-for="profile in profiles"
+                :key="'profile_' + profile.id"
+                class="flex items-center overflow-hidden rounded-xl border border-zinc-200 bg-white transition-colors hover:border-primary-300 dark:border-primary-600 dark:bg-primary-800 dark:hover:border-primary-500">
+                <button
+                  type="button"
+                  @click="fillLoginForm(profile.hasBiometrics, profile.id)"
+                  class="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
+                  <div class="h-12 w-12 flex-shrink-0 overflow-hidden rounded-full">
+                    <avatar :src="profile.avatarUrl" :alt="`${profile.name} avatar`" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block truncate font-bold text-zinc-900 dark:text-white">{{ profile.name }}</span>
+                    <span class="block truncate text-sm text-zinc-500 dark:text-primary-200">{{ profile.id }}</span>
+                    <badge v-if="profile.hasBiometrics" theme="primary" size="sm" class="mt-1">Biometrics enabled</badge>
+                  </div>
+                  <icon-right aria-hidden="true" class="h-5 w-5 flex-shrink-0 text-zinc-400" />
+                </button>
+                <button
+                  type="button"
+                  :aria-label="`Delete saved profile ${profile.id}`"
+                  v-tooltip="'Delete profile'"
+                  class="flex min-h-[3rem] items-center self-stretch px-4 text-danger-500 transition-colors hover:bg-danger-50 dark:hover:bg-danger-900"
+                  @click="deleteProfile(profile.id, profile.hasBiometrics)">
+                  <icon-trash aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              @click="showAnotherAccountForm"
+              class="mt-4 flex min-h-[2.75rem] w-full items-center justify-between rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-primary-600 dark:text-primary-100 dark:hover:bg-primary-700">
+              <span>Sign in with another account</span>
+              <icon-right aria-hidden="true" class="h-4 w-4 text-primary-400" />
+            </button>
+
+            <template v-if="googleSsoConfigured && !googleUser">
+              <div class="my-4 flex items-center gap-3">
+                <span class="h-px flex-1 bg-zinc-200 dark:bg-primary-700"></span>
+                <span class="text-xs text-zinc-400 dark:text-primary-300">or</span>
+                <span class="h-px flex-1 bg-zinc-200 dark:bg-primary-700"></span>
+              </div>
+              <button
+                type="button"
+                :disabled="isGoogleProcessing"
+                @click="signInWithGoogleAccount"
+                class="flex min-h-[2.75rem] w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-60 dark:border-primary-600 dark:bg-primary-800 dark:text-white dark:hover:bg-primary-700">
+                <span class="flex h-5 w-5 items-center justify-center rounded-full border border-zinc-200 text-xs font-bold text-primary-500 dark:border-primary-600">G</span>
+                Continue with Google
+              </button>
+            </template>
+          </template>
+
+          <template v-else>
+            <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Sign in to MyUIC</h2>
+            <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Enter your student ID and MyUIC password.</p>
+
+            <template v-if="googleSsoConfigured && !googleUser">
+              <button
+                type="button"
+                :disabled="isGoogleProcessing"
+                @click="signInWithGoogleAccount"
+                class="mt-4 flex min-h-[2.75rem] w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-60 dark:border-primary-600 dark:bg-primary-800 dark:text-white dark:hover:bg-primary-700">
+                <span class="flex h-5 w-5 items-center justify-center rounded-full border border-zinc-200 text-xs font-bold text-primary-500 dark:border-primary-600">G</span>
+                {{ isGoogleProcessing ? 'Connecting to Google…' : 'Continue with Google' }}
+              </button>
+              <div class="my-5 flex items-center gap-3">
+                <span class="h-px flex-1 bg-zinc-200 dark:bg-primary-700"></span>
+                <span class="text-xs text-zinc-400 dark:text-primary-300">or use your MyUIC login</span>
+                <span class="h-px flex-1 bg-zinc-200 dark:bg-primary-700"></span>
+              </div>
+            </template>
+
+            <form @submit.prevent="(e) => loginFromForm(e as SubmitEvent)" :ref="el => loginForm = el" class="mt-4 flex flex-col">
+              <div class="flex flex-col gap-1.5">
+                <label for="student_id" class="text-sm font-medium text-zinc-700 dark:text-primary-100">Student ID</label>
+                <input
+                  type="text"
+                  name="student_id"
+                  id="student_id"
+                  inputmode="numeric"
+                  autocomplete="username"
+                  placeholder="e.g. 20000000xxx"
+                  pattern="[0-9]{6,13}" required />
+              </div>
+
+              <div class="mt-3 flex flex-col gap-1.5">
+                <label for="password" class="text-sm font-medium text-zinc-700 dark:text-primary-100">Password</label>
+                <div class="relative">
+                  <input
+                    :type="isPasswordVisible ? 'text' : 'password'"
+                    name="password"
+                    id="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                    class="!pr-16"
+                    required />
+                  <button
+                    type="button"
+                    @click="isPasswordVisible = !isPasswordVisible"
+                    :aria-label="isPasswordVisible ? 'Hide password' : 'Show password'"
+                    :aria-pressed="isPasswordVisible"
+                    class="absolute inset-y-1 right-1 rounded-lg px-2 text-xs font-semibold text-primary-600 hover:bg-primary-50 dark:text-primary-200 dark:hover:bg-primary-700">
+                    {{ isPasswordVisible ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+              </div>
+
+              <Button type="submit" theme="primary" size="medium" :ref="el => loginButton = el as any" class="mt-5 w-full" text="Sign in" />
+
+              <Button type="button" theme="light" size="medium" v-if="supportsBiometrics" @click="loginFromBiometrics" class="mt-2 w-full" with-icon>
+                <icon-biometrics aria-hidden="true" class="text-primary-500" />
+                <span>Sign in with biometrics</span>
+              </Button>
+
+              <button
+                v-if="profiles && profiles.length !== 0"
+                type="button"
+                @click="showForm = false; isPasswordVisible = false"
+                class="mt-4 rounded-lg py-2 text-center text-sm font-semibold text-primary-600 hover:underline dark:text-primary-200">
+                Choose a saved profile instead
+              </button>
+            </form>
+          </template>
+        </template>
+      </section>
+
+      <footer class="mt-6 text-center text-xs text-zinc-500 dark:text-primary-300">
+        <p>Original project by <a class="text-primary-500 hover:underline dark:text-primary-200" href="https://twitter.com/npned">Ned Palacios</a></p>
+        <p class="mt-1">Improved by <a class="text-primary-500 hover:underline dark:text-primary-200" href="https://github.com/KenUsa-31">Ken Usa</a></p>
+      </footer>
     </div>
-    <footer class="mt-auto text-center pt-3">
-      <p>Original project by <a class="text-primary-400 hover:underline" href="https://twitter.com/npned">Ned Palacios</a></p>
-      <p>Improved by <a class="text-primary-400 hover:underline" href="https://github.com/KenUsa-31">Ken Usa</a></p>
-    </footer>
   </main>
 </template>
 
@@ -122,17 +227,17 @@ import IconLogo from '~icons/custom/logo';
 import IconRight from '~icons/ion/chevron-right';
 import IconTrash from '~icons/ion/trash';
 import IconBiometrics from '~icons/ion/finger-print';
+import IconSuccess from '~icons/ion/checkmark';
 import Loader from '../components/ui/Loader.vue';
 import { useLoginMutation, useProfiles, useProfileMutation, removeProfile } from '../composables/auth';
 import DarkModeToggle from '../components/ui/DarkModeToggle.vue';
 import { useRouter } from 'vue-router';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Avatar from '../components/ui/Avatar.vue';
 import { showDialog } from '../composables/modal';
 import appEvents from '../event';
 import { notify } from 'notiwind';
 import { catchAndNotifyError } from '../utils.js';
-import Box from '../components/ui/Box.vue';
 import {
   getGoogleUser,
   getLinkedStudentId,
@@ -143,6 +248,7 @@ import {
   supabase
 } from '../composables/googleAuth';
 import type { User } from '@supabase/supabase-js';
+import Badge from '../components/ui/Badge.vue';
 
 const { data: profiles, isLoading: isProfilesLoading, refetch } = useProfiles();
 const showForm = ref(false);
@@ -153,6 +259,26 @@ const supportsBiometrics = ref(false);
 const googleUser = ref<User | null>(null);
 const linkedStudentId = ref<string | null>(null);
 const isGoogleProcessing = ref(false);
+const isPasswordVisible = ref(false);
+const showLoginSuccess = ref(false);
+const isGoogleGate = computed(() => googleSsoRequired && !googleUser.value);
+
+const showAnotherAccountForm = async () => {
+  showForm.value = true;
+  supportsBiometrics.value = false;
+  isPasswordVisible.value = false;
+  await nextTick();
+  if (!(loginForm.value instanceof HTMLFormElement)) return;
+  const idField = loginForm.value.querySelector('input[name="student_id"]');
+  const passwordField = loginForm.value.querySelector('input[name="password"]');
+  if (idField instanceof HTMLInputElement) {
+    idField.value = '';
+    idField.readOnly = false;
+  }
+  if (passwordField instanceof HTMLInputElement) {
+    passwordField.value = '';
+  }
+};
 
 const { login, isProcessing } = useLoginMutation();
 const { mutateAsync: saveProfile } = useProfileMutation();
@@ -218,12 +344,14 @@ const deleteProfile = async (id: string, hasBiometrics: boolean) => {
 }
 
 const fillLoginForm = async (hasBiometrics: boolean, id: string, password?: string) => {
+  showForm.value = true;
+  supportsBiometrics.value = hasBiometrics;
+  isPasswordVisible.value = false;
+
+  await nextTick();
   if (!(loginForm.value instanceof HTMLFormElement) || (!loginButton.value || !(loginButton.value.$el instanceof HTMLButtonElement))) {
     return;
   }
-
-  showForm.value = true;
-  supportsBiometrics.value = hasBiometrics;
 
   const studentIdField = loginForm.value.querySelector('input[name="student_id"]');
   if (studentIdField && studentIdField instanceof HTMLInputElement) {
@@ -270,8 +398,11 @@ const loginFromForm = async (e: SubmitEvent) => {
   login({ id, password }, {
     onSuccess: async () => {
       (e.target! as HTMLFormElement).reset();
+      showLoginSuccess.value = true;
+      await new Promise(resolve => setTimeout(resolve, 1200));
       await router.replace({ name: 'home' });
-      await maybePromptSaveProfile(id, password);
+      showLoginSuccess.value = false;
+      window.setTimeout(() => { void maybePromptSaveProfile(id, password); }, 0);
     },
     onError: (err) => {
       console.error(err);
@@ -358,7 +489,7 @@ const maybePromptSaveProfile = async (id: string, password: string) => {
 const unsubscribe = watch(profiles, (profiles) => {
   if (profiles && profiles.length === 0) {
     showForm.value = true;
-    loginForm.value.reset();
+    loginForm.value?.reset();
   }
 });
 
@@ -369,7 +500,25 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="postcss" scoped>
-input[name="student_id"], input[name="password"] {
-  @apply px-4 py-3 rounded-lg !border-2  outline-primary-500 dark:outline-white focus:border-primary-500 border-zinc-300 dark:focus:border-white dark:border-primary-700 dark:placeholder-primary-400;
+input[name="student_id"],
+input[name="password"] {
+  @apply min-h-[2.75rem] w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-zinc-900 outline-primary-500 placeholder:text-zinc-400 focus:border-primary-500 dark:border-primary-600 dark:bg-primary-900 dark:text-white dark:placeholder:text-primary-300;
+}
+
+input[name="student_id"]:read-only {
+  @apply bg-zinc-50 text-zinc-500 dark:bg-primary-800 dark:text-primary-200;
+}
+
+.success-check {
+  animation: success-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes success-pop {
+  from { opacity: 0; transform: scale(0.65); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-check { animation: none; }
 }
 </style>

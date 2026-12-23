@@ -1,6 +1,6 @@
 <template>
-  <dashboard-scaffold title="Settings">
-    <div class="p-6 max-w-2xl mx-auto">
+  <dashboard-scaffold title="Settings" container-class="page-container pb-28 pt-4 md:pb-10">
+    <div class="mx-auto max-w-2xl">
       <router-view></router-view>
     </div>
   </dashboard-scaffold>

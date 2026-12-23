@@ -1,49 +1,26 @@
 <template>
   <modal-window
-    title="Vote Form" 
+    title="Student Council Election"
     v-model:open="isOpen"
-    content-class="flex overflow-hidden"
-    modal-class="max-w-4xl w-full">
-    <div>
-      <p>test</p>
-    </div>
-
+    content-class="px-5 py-4"
+    modal-class="max-w-2xl w-full">
+    <empty-state
+      :icon="IconBallot"
+      title="Voting isn't open yet"
+      description="Candidate selection and ballot submission will be available here once the voting period begins." />
   </modal-window>
 </template>
 
-<script lang="ts">
-import { ref } from 'vue'
-import ModalWindow from '../../ui/ModalWindow.vue'
-import LoadingContainer from '../../ui/LoadingContainer.vue'
-import Loader from '../../ui/Loader.vue'
-import { TabGroup, Tab, TabList, TabPanels, TabPanel } from '@headlessui/vue'
-import Box from '../../ui/Box.vue'
-import IconDone from '~icons/ion/happy-outline';
+<script lang="ts" setup>
+import { ref } from 'vue';
+import ModalWindow from '../../ui/ModalWindow.vue';
+import EmptyState from '../../ui/EmptyState.vue';
+import IconBallot from '~icons/ion/checkbox-outline';
 
-export default {
-  emits: ['close'],
-  components: { 
-    ModalWindow, 
-    LoadingContainer, 
-    Loader,
-    Tab,
-    TabGroup,
-    TabList,
-    TabPanels,
-    TabPanel,
-    Box,
-    IconDone
-  },
-  setup() {
-    const isOpen = ref(false);
-    const open = () => {
-      isOpen.value = true;
-    }
+const isOpen = ref(false);
+const open = () => {
+  isOpen.value = true;
+};
 
-    return {
-      isOpen,
-      open
-    }
-  }
-}
+defineExpose({ open });
 </script>

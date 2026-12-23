@@ -49,7 +49,8 @@ export const customClientOptions: VueQueryPluginOptions = {
       queries: {
         cacheTime: twentyFourHoursInMs,
         refetchOnWindowFocus: false,
-        refetchOnMount: false,
+        // Sections remount when navigating; refetch stale data automatically on entry.
+        refetchOnMount: true,
         networkMode: 'online',
         onError: catchAndNotifyError,
         enabled: isGloballyEnabled

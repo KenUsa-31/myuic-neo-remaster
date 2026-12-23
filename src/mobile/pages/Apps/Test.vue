@@ -1,6 +1,10 @@
 <template>
-  <dashboard-scaffold title="Test Page" class="p-4">
-    <Button theme="primary" @click="testNotify">Test Notification</Button>
+  <dashboard-scaffold title="Test Page" container-class="page-container pb-28 pt-4 md:pb-10">
+    <div class="surface-card p-5 md:p-6">
+      <h2 class="text-base font-bold text-zinc-900 dark:text-white">Notification test</h2>
+      <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">Send a sample local notification to verify permissions and display.</p>
+      <Button theme="primary" class="mt-4" @click="testNotify">Test Notification</Button>
+    </div>
   </dashboard-scaffold>
 </template>
 

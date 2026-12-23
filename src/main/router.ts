@@ -87,10 +87,10 @@ const router = createRouter({
           path: '/reports',
           component: () => import('./pages/Report.vue'),
           meta: {
-            pageTitle: 'Reports',
+            pageTitle: 'Grades',
             navLink: {
               group: 'Student',
-              title: 'Reports',
+              title: 'Grades',
               order: 3,
               icon: IconReportOutline,
               activeIcon: IconReport,

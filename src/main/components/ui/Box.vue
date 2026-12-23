@@ -2,13 +2,13 @@
   <div
     :class="[
       {
-        'px-6 py-4': !noPadding,
-        'hover:bg-zinc-100 dark:hover:bg-uic-900 hover:border-uic-500 dark:hover:border-uic-700 cursor-pointer': isHoverable
+        'p-5': !noPadding,
+        'transition-colors hover:border-primary-300 hover:bg-zinc-50 dark:hover:border-primary-600 dark:hover:bg-primary-700': isHoverable
       },
       bg
     ]"
-    class="shadow rounded-lg border dark:border-primary-700">
-    <span v-if="title" class="mb-2 block" :class="titleClass">{{ title }}</span>
+    class="surface-card">
+    <span v-if="title" class="mb-3 block" :class="titleClass">{{ title }}</span>
     <slot :isLoading="existingLoadState || isLoading"></slot>
   </div>
 </template>
@@ -35,7 +35,7 @@ defineProps({
   },
   titleClass: {
     type: String,
-    default: 'text-zinc-500 dark:text-primary-100'
+    default: 'text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-zinc-400 dark:text-primary-300'
   },
   bg: {
     type: String,

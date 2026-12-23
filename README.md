@@ -57,7 +57,7 @@ npm install
 npm run dev
 ```
 
-This will start the Vite webserver at http://localhost:3000. You may login by typing `123456789012` as the student ID and `myuicneo` as the password.
+This will start the Vite webserver at http://localhost:3000. With the default mock backend, you may log in using student ID `203456789012` and password `myuicneo`.
 
 ### Google sign-in
 Google sign-in uses Supabase Auth as an app identity. Each device still needs the student's MyUIC ID and password once to establish the portal session; the password is not saved by the Google link. The existing MyUIC session tokens continue to be stored with Capacitor Preferences.

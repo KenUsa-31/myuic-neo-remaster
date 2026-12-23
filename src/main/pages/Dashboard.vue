@@ -1,17 +1,26 @@
 <template>
-  <main class="max-w-7xl mx-auto w-full flex min-h-screen">
+  <div class="min-h-dvh bg-zinc-50 dark:bg-primary-900">
     <navbar />
-    <section class="md:ml-24 lg:ml-64 md:w-[calc(100%-6rem)] lg:w-[calc(100%-16rem)] border-r border-zinc-300 dark:border-primary-700 w-full">
+
+    <div class="min-h-dvh md:pl-20 lg:pl-64">
       <loading-container :is-loading="!hasSemesterId || isLogoutProcessing" v-slot="{ isLoading }">
-        <div v-if="isLoading" class="h-full w-full flex items-center justify-center">
-          <loader class="h-16 w-16" />
+        <div v-if="isLoading" class="flex min-h-dvh items-center justify-center">
+          <div class="flex flex-col items-center gap-3 text-sm text-zinc-500 dark:text-primary-200" role="status">
+            <loader class="h-12 w-12" />
+            <span>Loading your semester…</span>
+          </div>
         </div>
-        <section class="pb-24" v-else>
-          <router-view></router-view>
-        </section>
+
+        <div v-else class="min-h-dvh pb-24 md:pb-4">
+          <router-view v-slot="{ Component, route }">
+            <transition name="page">
+              <component :is="Component" :key="route.fullPath" />
+            </transition>
+          </router-view>
+        </div>
       </loading-container>
-    </section>
-  </main>
+    </div>
+  </div>
 </template>
 
 <script lang="ts" setup>

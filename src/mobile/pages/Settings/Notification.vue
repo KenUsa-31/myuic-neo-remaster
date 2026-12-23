@@ -1,67 +1,97 @@
 <template>
-  <div class="divide-y divide-zinc-300 dark:divide-primary-600">
-    <div class="py-4 flex justify-between items-center">
-      <div>
-        <h2 class="text-xl font-bold">Test Notification</h2>
-        <p class="text-zinc-400 dark:text-primary-200">Checks if the notification is working or not (for debugging)</p>
+  <div class="space-y-4">
+    <section class="surface-card overflow-hidden">
+      <div class="border-b border-zinc-200/80 p-4 dark:border-primary-700 md:p-5">
+        <h2 class="text-base font-bold tracking-tight text-zinc-900 dark:text-white">Notification preferences</h2>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-primary-200">
+          Manage reminders and local notifications on this device.
+        </p>
       </div>
 
-      <Button @click="testNotify" theme="primary" class="px-6">Test</Button>
-    </div>
-    <div class="py-4 flex justify-between items-center">
-      <div>
-        <h2 class="text-xl font-bold">Clear Notifications</h2>
-        <p class="text-zinc-400 dark:text-primary-200">Clears all the pending notifications</p>
-      </div>
+      <div class="divide-y divide-zinc-200/80 dark:divide-primary-700">
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Test notification</h3>
+              <badge theme="neutral" size="sm">Debug</badge>
+            </div>
+            <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">
+              Checks whether local notifications are working on this device.
+            </p>
+          </div>
+          <Button @click="testNotify" theme="light" class="flex-shrink-0" text="Send test" />
+        </div>
 
-      <Button @click="resetNotifs(...(data?.notifications ?? []))" theme="primary" class="px-6">Clear</Button>
-    </div>
-    <div class="py-4 flex justify-between items-center">
-      <div>
-        <h2 class="text-xl font-bold">Activate Schedule Notifications</h2>
-        <p class="text-zinc-400 dark:text-primary-200">Get recurring class reminders on this device, even when offline.</p>
-      </div>
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Clear notifications</h3>
+            <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">
+              Removes all pending local notifications scheduled on this device.
+            </p>
+          </div>
+          <Button @click="resetNotifs(...(data?.notifications ?? []))" theme="light" class="flex-shrink-0" text="Clear all" />
+        </div>
 
-      <Button @click="activateNotifications" theme="primary" class="px-6">Activate</Button>
-    </div>
-    <div class="py-4 flex justify-between items-center gap-4">
-      <div>
-        <h2 class="text-xl font-bold">Weekly balance reminder</h2>
-        <p class="text-zinc-400 dark:text-primary-200">A local reminder every Monday at 9:00 AM to check your current balance.</p>
-      </div>
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Schedule reminders</h3>
+            <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">
+              Get recurring class reminders on this device, even while offline.
+            </p>
+          </div>
+          <Button @click="activateNotifications" theme="light" class="flex-shrink-0" text="Activate" />
+        </div>
 
-      <Button @click="togglePaymentReminder" theme="primary" class="px-6">
-        {{ isPaymentReminderActive ? 'Disable' : 'Enable' }}
-      </Button>
-    </div>
-    <div class="py-4 flex justify-between items-center">
-      <div>
-        <h2 class="text-xl font-bold">Activated notifications</h2>
-        <p class="text-zinc-400 dark:text-primary-200">List of pending notifications</p>
-      </div>
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Weekly balance reminder</h3>
+              <badge v-if="isPaymentReminderActive" theme="success" size="sm">Active</badge>
+            </div>
+            <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">
+              A local reminder every Monday at 9:00 AM to check your current balance.
+            </p>
+          </div>
+          <Button
+            @click="togglePaymentReminder"
+            :theme="isPaymentReminderActive ? 'light' : 'primary'"
+            class="flex-shrink-0"
+            :text="isPaymentReminderActive ? 'Disable' : 'Enable'" />
+        </div>
 
-      <Button @click="isPendingNotificationsOpen = true" theme="primary" class="px-6">Open</Button>
-    </div>
+        <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Scheduled notifications</h3>
+            <p class="mt-0.5 text-sm text-zinc-500 dark:text-primary-200">
+              Review and cancel notifications currently pending on this device.
+            </p>
+          </div>
+          <Button @click="isPendingNotificationsOpen = true" theme="light" class="flex-shrink-0" text="View pending" />
+        </div>
+      </div>
+    </section>
   </div>
 
-  <modal-window v-model:open="isPendingNotificationsOpen" title="Pending Notifications">
-    <div class="flex flex-col divide-y divide-zinc-300 dark:divide-primary-600">
-      <empty-state
-        v-if="!data || data.notifications.length === 0"
-        :icon="IconUnknown"
-        class="py-8"
-        title="No pending notifications." />
+  <modal-window
+    v-model:open="isPendingNotificationsOpen"
+    title="Pending notifications"
+    content-class="px-5 pb-5">
+    <empty-state
+      v-if="!data || data.notifications.length === 0"
+      :icon="IconUnknown"
+      class="py-10"
+      title="No pending notifications"
+      description="Scheduled local notifications will appear here." />
 
-      <div v-for="notif in data?.notifications"
-        class="flex py-2">
-        <div class="w-2/3">
-          <h3 class="text-xl font-bold">{{ notif.title }}</h3>
-          <p>{{ notif.id }} | {{ JSON.stringify(notif.schedule) }}</p>
+    <div v-else class="flex flex-col divide-y divide-zinc-200/80 dark:divide-primary-600">
+      <div v-for="notif in data.notifications" :key="notif.id" class="flex items-start justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ notif.title }}</h3>
+          <p class="mt-0.5 break-words text-xs text-zinc-500 dark:text-primary-200">
+            {{ notif.id }} · {{ JSON.stringify(notif.schedule) }}
+          </p>
         </div>
-
-        <div class="w-1/3">
-          <Button @click="resetNotifs(notif)" theme="primary">Cancel</Button>
-        </div>
+        <Button @click="resetNotifs(notif)" theme="light" class="!min-h-[2rem] flex-shrink-0 !px-3 !text-xs" text="Cancel" />
       </div>
     </div>
   </modal-window>
@@ -74,6 +104,7 @@ import { useSchedulesQuery } from '../../../main/stores/scheduleStore';
 import { currentSemesterIdKey } from '../../../main/stores/studentStore';
 import { computed, inject, ref } from 'vue';
 import Button from '../../../main/components/ui/Button.vue';
+import Badge from '../../../main/components/ui/Badge.vue';
 import ModalWindow from '../../../main/components/ui/ModalWindow.vue';
 import { useQuery } from '@tanstack/vue-query';
 import EmptyState from '../../../main/components/ui/EmptyState.vue';

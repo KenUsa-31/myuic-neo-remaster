@@ -1,5 +1,10 @@
 <template>
-  <div :style="{'animation-delay': `${delay}ms`}" :class="customClass" class="skeleton" v-if="isLoading || __loadState"></div>
+  <div
+    role="status"
+    :style="{ 'animation-delay': `${delay}ms` }"
+    :class="customClass"
+    class="skeleton block h-4 w-full animate-pulse rounded-lg bg-zinc-200 dark:bg-primary-700"
+    v-if="isLoading || __loadState"></div>
   <slot v-else></slot>
 </template>
 
